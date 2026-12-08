@@ -7,11 +7,12 @@ set -eu
 : "${MOSQUITTO_DYNSEC_PASSWORD:?missing}"
 : "${IOTP_SIM_MQTT_PASSWORD:?missing}"
 : "${IOTP_MQTT_VIEWER_PASSWORD:?missing}"
+: "${IOTP_INGEST_MQTT_PASSWORD:?missing}"
 ORG="${IOTP_SIM_ORG_ID:-demo-org}"
 DEV="${IOTP_SIM_DEVICE_ID:-th-001}"
 HOST="${IOTP_MQTT_HOST:-mosquitto}"
 
-for v in "$MOSQUITTO_DYNSEC_PASSWORD" "$IOTP_SIM_MQTT_PASSWORD" "$IOTP_MQTT_VIEWER_PASSWORD"; do
+for v in "$MOSQUITTO_DYNSEC_PASSWORD" "$IOTP_SIM_MQTT_PASSWORD" "$IOTP_MQTT_VIEWER_PASSWORD" "$IOTP_INGEST_MQTT_PASSWORD"; do
   case "$v" in CHANGE_ME*) echo "provision: .env still has CHANGE_ME placeholders; run 'make env'" >&2; exit 1 ;; esac
 done
 
@@ -37,9 +38,19 @@ ensure_client_role "$DEV" "$ROLE"
 # Development viewer (MQTTX): read-only on the device topic tree. Never deployed beyond a laptop.
 ensure createRole dev-viewer
 ensure addRoleACL dev-viewer subscribePattern "org/#" allow 10
+ensure addRoleACL dev-viewer subscribePattern "sys/dead-letter/#" allow 10
 ensure addRoleACL dev-viewer publishClientSend "#" deny 10
 ensure createClient dev-viewer -p "$IOTP_MQTT_VIEWER_PASSWORD"
 ensure setClientPassword dev-viewer "$IOTP_MQTT_VIEWER_PASSWORD"
 ensure_client_role dev-viewer dev-viewer
 
-echo "provision: broker identities ready (device '$DEV' in org '$ORG', 'dev-viewer')"
+# Ingest service: subscribe-only on telemetry (shared subscription), may publish only dead letters.
+# [impl REQ-INGEST-006]
+ensure createRole svc-ingest
+ensure addRoleACL svc-ingest subscribePattern '$share/ingest/org/+/dev/+/telemetry' allow 10
+ensure addRoleACL svc-ingest publishClientSend 'sys/dead-letter/ingest' allow 10
+ensure createClient svc-ingest -p "$IOTP_INGEST_MQTT_PASSWORD"
+ensure setClientPassword svc-ingest "$IOTP_INGEST_MQTT_PASSWORD"
+ensure_client_role svc-ingest svc-ingest
+
+echo "provision: broker identities ready (device '$DEV' in org '$ORG', 'dev-viewer', 'svc-ingest')"

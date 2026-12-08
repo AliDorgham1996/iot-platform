@@ -8,6 +8,11 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    // Browser scripts of the demo dashboard (ECharts is loaded as a global by index.html).
+    files: ['services/dashboard/public/**/*.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.browser, echarts: 'readonly' } },
+  },
+  {
     // Node-RED loads its settings as CommonJS.
     files: ['infra/node-red/settings.js'],
     languageOptions: { sourceType: 'commonjs' },

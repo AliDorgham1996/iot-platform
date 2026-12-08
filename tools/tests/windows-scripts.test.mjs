@@ -20,6 +20,15 @@ describe('Windows start/stop scripts', () => {
     }
   });
 
+  it('TST-INFRA-013 every repo file the start script checks for exists', () => {
+    const ps1 = read('tools/windows/start-demo.ps1');
+    const paths = [...ps1.matchAll(/Join-Path \$RepoRoot '([^']+)'/g)].map((m) => m[1].replaceAll('\\', '/'));
+    expect(paths).toContain('infra/docker/node-service.Dockerfile');
+    for (const p of paths.filter((x) => /\.[A-Za-z]+$/.test(x) && !x.startsWith('.env') && !x.startsWith('logs/') && !x.startsWith('.local/'))) {
+      expect(() => read(p), p).not.toThrow();
+    }
+  });
+
   it('TST-INFRA-005 scripts are ASCII (Windows PowerShell 5.1 reads BOM-less files as ANSI)', () => {
     for (const file of [...Object.keys(scripts), ...Object.values(scripts).map((p) => p.replaceAll('\\', '/'))]) {
       expect([...read(file)].every((c) => c.charCodeAt(0) < 128), file).toBe(true);
@@ -74,5 +83,21 @@ describe('Windows start/stop scripts', () => {
     expect(open).toMatch(/\$ConnectionId = '[0-9a-f-]{36}'/);
     expect(open).toContain("port               = 1883");
     expect(open).toContain('ConvertTo-Json -InputObject @($connection)');
+  });
+
+  // [test REQ-INFRA-007]
+  it('TST-INFRA-014 the dashboard opens last (tab in front), after its health check, and every open is logged', () => {
+    const open = read('tools/windows/open-demo.ps1');
+    const nodeRed = open.indexOf("Open-Url 'http://localhost:1880/'");
+    const dash = open.indexOf('Open-Url $DashboardUrl');
+    expect(nodeRed).toBeGreaterThan(0);
+    expect(dash).toBeGreaterThan(nodeRed);
+    expect(open).toContain("$DashboardUrl = 'http://localhost:8090/'");
+    expect(open.indexOf('http://127.0.0.1:8090/healthz')).toBeLessThan(dash);
+    expect(open).not.toMatch(/Start-Process '?http/); // every URL goes through Open-Url
+    const fn = open.slice(open.indexOf('function Open-Url'), open.indexOf('Set-Location'));
+    expect(fn).toMatch(/Write-Log "open: Start-Process \$Url ok"/);
+    expect(fn).toContain("Start-Process -FilePath 'explorer.exe' -ArgumentList $Url");
+    expect(open).toContain("Join-Path $RepoRoot 'logs\\open-demo.log'");
   });
 });

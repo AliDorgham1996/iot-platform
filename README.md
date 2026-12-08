@@ -3,7 +3,7 @@
 A generic, multi-tenant IoT platform. New customer projects are configuration and plugins, never core edits.
 **Not for safety-critical control** (see [ADR-0006](docs/adr/0006-firmware-rules-and-safety-scope.md)).
 
-Status: Phase 0 foundation + device contract v1 + simulator. Not released.
+Status: demo stage 3: simulated device → broker → ingest → TimescaleDB → live dashboard. Not released.
 
 ## Quick start
 
@@ -26,7 +26,9 @@ requirements, starts everything and prints how to watch the data. Manual PowerSh
 |---|---|
 | `contracts/` | Versioned device contract: JSON Schemas + AsyncAPI ([README](contracts/README.md)) |
 | `services/simulator/` | Simulated temperature/humidity device ([README](services/simulator/README.md)) |
-| `infra/` | Docker Compose stack: Mosquitto, TimescaleDB, Node-RED ([README](infra/README.md)) |
+| `services/ingest/` | MQTT telemetry → TimescaleDB ([README](services/ingest/README.md)) |
+| `services/dashboard/` | Interim live chart at http://localhost:8090 ([README](services/dashboard/README.md)) |
+| `infra/` | Docker Compose stack, broker config, database migrations ([README](infra/README.md)) |
 | `tests/e2e/` | Cross-component tests against the running stack |
 | `tools/` | Repo scripts: `.env` generator, traceability matrix, licence check |
 | `docs/` | ADRs, requirements, architecture, runbooks, security, compliance ([index](docs/README.md)) |

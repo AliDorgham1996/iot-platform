@@ -1,0 +1,21 @@
+{
+  "name": "@iotp/ingest",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MQTT telemetry → validate (contract v1) → batch insert into TimescaleDB with RLS.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run tests/unit",
+    "start": "node dist/src/main.js"
+  },
+  "dependencies": {
+    "@iotp/contracts": "workspace:^1.0.0",
+    "mqtt": "5.17.0",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  }
+}

@@ -23,7 +23,8 @@ $LogFile     = Join-Path $LogDir 'start-demo.log'
 $Ports       = @(
   @{ Port = 1883; Service = 'mosquitto';   What = 'MQTT broker' },
   @{ Port = 1880; Service = 'node-red';    What = 'Node-RED' },
-  @{ Port = 5432; Service = 'timescaledb'; What = 'TimescaleDB' }
+  @{ Port = 5432; Service = 'timescaledb'; What = 'TimescaleDB' },
+  @{ Port = 8090; Service = 'dashboard';   What = 'demo dashboard' }
 )
 $script:Failed = $false
 
@@ -78,6 +79,31 @@ function New-EnvFile {
   return $count
 }
 
+# Appends variables that are new in .env.example (new services); existing values never change.
+function Add-MissingEnv {
+  $have = @{}
+  foreach ($line in (Get-Content -LiteralPath $EnvFile)) { if ($line -match '^([A-Z0-9_]+)=') { $have[$Matches[1]] = $true } }
+  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  $added = @()
+  foreach ($line in (Get-Content -LiteralPath $EnvExample)) {
+    if ($line -notmatch '^([A-Z0-9_]+)=(.*)$' -or $have.ContainsKey($Matches[1])) { continue }
+    $name = $Matches[1]; $value = $Matches[2]
+    if ($value -eq 'CHANGE_ME') {
+      $bytes = New-Object byte[] 24
+      $rng.GetBytes($bytes)
+      $value = [Convert]::ToBase64String($bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=')
+    }
+    $added += "$name=$value"
+  }
+  if ($added.Count -gt 0) {
+    $text = [System.IO.File]::ReadAllText($EnvFile)
+    if ($text.Length -gt 0 -and -not $text.EndsWith("`n")) { $text += "`n" }
+    $text += "# Added by start-demo on $(Get-Date -Format yyyy-MM-dd)`n" + ($added -join "`n") + "`n"
+    [System.IO.File]::WriteAllText($EnvFile, $text, (New-Object System.Text.UTF8Encoding($false)))
+  }
+  return @($added | ForEach-Object { $_.Split('=')[0] })
+}
+
 # ---------------------------------------------------------------------------
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 "=== start-demo $(Get-Date -Format o) ===" | Out-File -FilePath $LogFile -Encoding utf8
@@ -91,7 +117,7 @@ Write-Host "Repo: $RepoRoot"
 
 # 1. Project files ------------------------------------------------------------
 Write-Step 'Checking project files'
-foreach ($f in @($ComposeFile, $EnvExample, (Join-Path $RepoRoot 'services\simulator\Dockerfile'), (Join-Path $RepoRoot 'pnpm-lock.yaml'))) {
+foreach ($f in @($ComposeFile, $EnvExample, (Join-Path $RepoRoot 'infra\docker\node-service.Dockerfile'), (Join-Path $RepoRoot 'pnpm-lock.yaml'))) {
   if (Test-Path -LiteralPath $f) { Write-Ok ("Found " + $f.Substring($RepoRoot.Length + 1)) }
   else { Write-Fail "Missing $f" 'Run the script from a complete checkout of the repo (git status, git switch feat/demo-foundation).' }
 }
@@ -143,7 +169,9 @@ if (Test-Path -LiteralPath $EnvFile) {
     Write-Fail '.env still contains CHANGE_ME placeholders.' 'Delete .env and run this script again; it will generate new random values.'
     exit 1
   }
-  Write-Ok '.env exists (kept as is)'
+  $new = @(Add-MissingEnv)
+  if ($new.Count -gt 0) { Write-Ok (".env exists; added new setting(s): " + ($new -join ', ')) }
+  else { Write-Ok '.env exists (kept as is)' }
 } else {
   $n = New-EnvFile
   Write-Ok ".env created with $n random secrets"
@@ -183,9 +211,9 @@ Write-Host 'The demo is running.' -ForegroundColor Green
 Write-Host 'Logs : docker compose --env-file .env -f infra/compose/compose.yaml logs -f simulator'
 Write-Host 'Stop : double-click stop-demo.cmd'
 if (-not $NoOpen) {
-  # Opens MQTTX (connection prepared from .env) and Node-RED; passwords are never printed.
+  # Opens MQTTX (connection prepared from .env), Node-RED and the dashboard (last, in front); passwords are never printed.
   & (Join-Path $PSScriptRoot 'open-demo.ps1')
 } else {
-  Write-Host 'MQTTX and Node-RED were not opened (-NoOpen).'
+  Write-Host 'MQTTX, Node-RED and the dashboard were not opened (-NoOpen). Dashboard: http://localhost:8090'
 }
 exit 0

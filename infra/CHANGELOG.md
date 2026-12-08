@@ -1,5 +1,11 @@
 # Changelog: infra
 
+## 0.2.0 (unreleased)
+- Database migrations (`infra/db`), tenant tables with row-level security, telemetry hypertable, 30-day retention.
+- Compose: db-migrate job, ingest and dashboard services; one shared Node service Dockerfile.
+- Broker identity `svc-ingest`; dev-viewer may read dead letters.
+- start-demo.cmd adds new `.env` settings automatically and opens the dashboard.
+
 ## 0.1.0 (unreleased)
 - Compose dev stack: Mosquitto 2.1.4 (dynamic security), TimescaleDB 2.32.2 on PostgreSQL 17, Node-RED 5.0.10, simulator.
 - Per-device and read-only viewer broker identities created by an idempotent provisioning job.

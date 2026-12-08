@@ -13,3 +13,5 @@ Status is one of `Proposed`, `Accepted`, `Superseded by ADR-NNNN`. Never edit an
 | [0006](0006-firmware-rules-and-safety-scope.md) | Firmware coding rules and safety scope | Accepted |
 | [0007](0007-licences-and-not-doing-list.md) | Licence constraints and not-doing list | Accepted |
 | [0008](0008-portable-toolchain.md) | Portable toolchain | Accepted |
+| [0009](0009-telemetry-storage-model.md) | Telemetry storage model | Accepted |
+| [0010](0010-interim-demo-dashboard.md) | Interim demo dashboard | Accepted |

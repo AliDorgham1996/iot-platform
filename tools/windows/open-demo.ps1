@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-  Opens the tools for watching the running demo: MQTTX (connection prepared from .env)
-  and Node-RED in the browser. Called at the end of start-demo.ps1 (start-demo.cmd).
+  Opens the tools for watching the running demo: MQTTX (connection prepared from .env),
+  Node-RED and, last so it is the tab in front, the demo dashboard in the browser. Called at the end of start-demo.ps1 (start-demo.cmd).
   Never prints passwords. The MQTTX import file is written to .local\ (git-ignored).
   [impl REQ-INFRA-007]
 #>
@@ -27,6 +27,35 @@ function Write-Step([string]$Text) { Write-Host ''; Write-Host "==> $Text" -Fore
 function Write-Ok([string]$Text)   { Write-Host "  [ OK ] $Text" -ForegroundColor Green }
 function Write-Warn2([string]$Text){ Write-Host "  [WARN] $Text" -ForegroundColor Yellow }
 
+# Every step is also written to logs\open-demo.log, so a problem can be diagnosed afterwards.
+$OpenLog = Join-Path $RepoRoot 'logs\open-demo.log'
+function Write-Log([string]$Text) {
+  try {
+    New-Item -ItemType Directory -Force -Path (Split-Path $OpenLog) | Out-Null
+    Add-Content -LiteralPath $OpenLog -Value ((Get-Date -Format 'yyyy-MM-ddTHH:mm:ss.fffzzz') + ' ' + $Text) -Encoding ascii
+  } catch { }
+}
+
+# Opens a URL in the default browser. Falls back to explorer.exe, which uses the same
+# file association, if Start-Process fails. Returns $true when a launch call succeeded.
+function Open-Url([string]$Url) {
+  try {
+    Start-Process -FilePath $Url -ErrorAction Stop | Out-Null
+    Write-Log "open: Start-Process $Url ok"
+    return $true
+  } catch {
+    Write-Log "open: Start-Process $Url failed: $($_.Exception.Message)"
+  }
+  try {
+    Start-Process -FilePath 'explorer.exe' -ArgumentList $Url -ErrorAction Stop | Out-Null
+    Write-Log "open: explorer.exe $Url ok"
+    return $true
+  } catch {
+    Write-Log "open: explorer.exe $Url failed: $($_.Exception.Message)"
+    return $false
+  }
+}
+
 function Get-EnvValue([string]$Name, [string]$Default) {
   $line = Get-Content -LiteralPath $EnvFile | Where-Object { $_ -match "^$Name=" } | Select-Object -First 1
   if ($line) { return $line.Substring($Name.Length + 1) }
@@ -49,6 +78,7 @@ function Find-Mqttx {
 }
 
 Set-Location -LiteralPath $RepoRoot
+Write-Log "=== open-demo (PowerShell $($PSVersionTable.PSVersion)) ==="
 
 # 1. Is the demo running? ---------------------------------------------------------
 Write-Step 'Checking the demo is running'
@@ -147,9 +177,37 @@ if ($imported) {
 if (-not $NoNodeRed) {
   Write-Step 'Opening Node-RED'
   Set-Clipboard -Value (Get-EnvValue 'IOTP_NODERED_ADMIN_PASSWORD' '')
-  Start-Process 'http://localhost:1880' | Out-Null
-  Write-Ok 'Browser opened at http://localhost:1880'
+  if (Open-Url 'http://localhost:1880/') { Write-Ok 'Browser opened at http://localhost:1880' }
+  else { Write-Warn2 'Could not open the browser. Open http://localhost:1880 yourself.' }
   Write-Host '  Log in as "admin". The password is on your clipboard: click the password field and press Ctrl+V.'
   Write-Host '  Tip: let the browser save it, then you never need to paste it again.'
 }
+
+# 5. Dashboard (opened last, so its tab is the one in front) ----------------------------
+Write-Step 'Opening the demo dashboard'
+$DashboardUrl = 'http://localhost:8090/'
+Write-Log "dashboard: waiting for $DashboardUrl"
+Write-Host '  Waiting for the dashboard to answer (up to 20 s)...'
+$ready = $false
+for ($i = 0; $i -lt 20 -and -not $ready; $i++) {
+  try {
+    # 127.0.0.1, not localhost: Docker publishes the port on IPv4 only.
+    $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8090/healthz' -UseBasicParsing -TimeoutSec 1 -ErrorAction Stop
+    $ready = ($r.StatusCode -eq 200)
+  } catch {
+    Write-Log "dashboard: health check $($i + 1) failed: $($_.Exception.Message)"
+    Start-Sleep -Seconds 1
+  }
+}
+Write-Log "dashboard: ready=$ready"
+if ($ready) { Write-Ok 'Dashboard is answering' }
+else { Write-Warn2 'The dashboard did not answer within 20 s; opening it anyway. If the page is empty, reload it in a few seconds.' }
+$opened = Open-Url $DashboardUrl
+if ($opened) { Write-Ok "Browser opened at $DashboardUrl (live temperature and humidity chart, no login on localhost)" }
+else { Write-Warn2 "Could not open the browser. Open $DashboardUrl yourself and send logs\open-demo.log." }
+
+Write-Host ''
+Write-Host '  Dashboard : http://localhost:8090' -ForegroundColor White
+Write-Host '  Node-RED  : http://localhost:1880' -ForegroundColor White
+Write-Log 'open-demo finished'
 exit 0

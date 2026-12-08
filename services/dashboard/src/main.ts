@@ -1,0 +1,43 @@
+// Dashboard entry point. Configuration from IOTP_DASH_* environment variables.
+// [impl REQ-DASH-004]
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { SLUG_PATTERN } from '@iotp/contracts';
+import pg from 'pg';
+import { ReadRepository } from './repository.js';
+import { createDashboardServer } from './server.js';
+
+const env = process.env;
+const password = env.IOTP_DASH_DB_PASSWORD;
+if (!password) throw new Error('Missing environment variable IOTP_DASH_DB_PASSWORD');
+const orgId = env.IOTP_DASH_ORG_ID ?? 'demo-org';
+if (!SLUG_PATTERN.test(orgId)) throw new Error('IOTP_DASH_ORG_ID must be a slug');
+const port = Number(env.IOTP_DASH_PORT ?? '8090');
+
+const pool = new pg.Pool({
+  host: env.IOTP_DASH_DB_HOST ?? 'localhost',
+  port: Number(env.IOTP_DASH_DB_PORT ?? '5432'),
+  database: env.IOTP_DASH_DB_NAME ?? 'iotp',
+  user: env.IOTP_DASH_DB_USER ?? 'iotp_reader',
+  password,
+  max: 4,
+  application_name: 'iotp-dashboard',
+});
+
+const pub = (name: string) => fileURLToPath(new URL(`../../public/${name}`, import.meta.url));
+const require = createRequire(import.meta.url);
+const server = createDashboardServer(new ReadRepository(pool, orgId), {
+  '/': { path: pub('index.html'), type: 'text/html; charset=utf-8' },
+  '/app.js': { path: pub('app.js'), type: 'text/javascript; charset=utf-8' },
+  '/style.css': { path: pub('style.css'), type: 'text/css; charset=utf-8' },
+  '/echarts.min.js': { path: require.resolve('echarts/dist/echarts.min.js'), type: 'text/javascript; charset=utf-8' },
+});
+server.listen(port, '0.0.0.0', () => console.log(JSON.stringify({ level: 'info', component: 'dashboard', msg: 'listening', port, orgId })));
+
+function shutdown(): void {
+  server.close();
+  void pool.end().then(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000).unref();
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

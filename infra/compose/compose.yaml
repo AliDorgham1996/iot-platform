@@ -30,6 +30,7 @@ services:
       MOSQUITTO_DYNSEC_PASSWORD: ${IOTP_MQTT_ADMIN_PASSWORD:?run make env}
       IOTP_SIM_MQTT_PASSWORD: ${IOTP_SIM_MQTT_PASSWORD:?run make env}
       IOTP_MQTT_VIEWER_PASSWORD: ${IOTP_MQTT_VIEWER_PASSWORD:?run make env}
+      IOTP_INGEST_MQTT_PASSWORD: ${IOTP_INGEST_MQTT_PASSWORD:?run make env}
       IOTP_SIM_ORG_ID: ${IOTP_SIM_ORG_ID:-demo-org}
       IOTP_SIM_DEVICE_ID: ${IOTP_SIM_DEVICE_ID:-th-001}
     volumes:
@@ -55,6 +56,65 @@ services:
       timeout: 5s
       retries: 12
 
+  # One-shot job: applies infra/db/migrations, sets service role passwords, seeds the demo device.
+  db-migrate:
+    image: timescale/timescaledb:2.32.2-pg17
+    restart: "no"
+    entrypoint: ["sh", "/migrate.sh"]
+    environment:
+      PGHOST: timescaledb
+      PGUSER: postgres
+      PGDATABASE: iotp
+      PGPASSWORD: ${IOTP_DB_PASSWORD:?run make env}
+      IOTP_DB_INGEST_PASSWORD: ${IOTP_DB_INGEST_PASSWORD:?run make env}
+      IOTP_DB_READER_PASSWORD: ${IOTP_DB_READER_PASSWORD:?run make env}
+      IOTP_SIM_ORG_ID: ${IOTP_SIM_ORG_ID:-demo-org}
+      IOTP_SIM_DEVICE_ID: ${IOTP_SIM_DEVICE_ID:-th-001}
+    volumes:
+      - ../db/migrate.sh:/migrate.sh:ro
+      - ../db/migrations:/migrations:ro
+    depends_on:
+      timescaledb: { condition: service_healthy }
+
+  # MQTT telemetry -> TimescaleDB (subscribe-only broker identity, NOBYPASSRLS database role).
+  ingest:
+    build:
+      context: ../..
+      dockerfile: infra/docker/node-service.Dockerfile
+      args: { SERVICE: ingest }
+    image: iotp/ingest:0.1.0
+    restart: unless-stopped
+    environment:
+      IOTP_INGEST_MQTT_URL: mqtt://mosquitto:1883
+      IOTP_INGEST_MQTT_PASSWORD: ${IOTP_INGEST_MQTT_PASSWORD:?run make env}
+      IOTP_INGEST_DB_HOST: timescaledb
+      IOTP_INGEST_DB_PASSWORD: ${IOTP_DB_INGEST_PASSWORD:?run make env}
+    depends_on:
+      mqtt-provision: { condition: service_completed_successfully }
+      db-migrate: { condition: service_completed_successfully }
+
+  # Interim demo dashboard (ADR-0010): read-only role, one org, localhost only.
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: infra/docker/node-service.Dockerfile
+      args: { SERVICE: dashboard }
+    image: iotp/dashboard:0.1.0
+    restart: unless-stopped
+    environment:
+      IOTP_DASH_DB_HOST: timescaledb
+      IOTP_DASH_DB_PASSWORD: ${IOTP_DB_READER_PASSWORD:?run make env}
+      IOTP_DASH_ORG_ID: ${IOTP_SIM_ORG_ID:-demo-org}
+    ports:
+      - "127.0.0.1:8090:8090"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      db-migrate: { condition: service_completed_successfully }
+
   # Internal integrations only (ADR-0005). Never exposed to tenants.
   node-red:
     image: nodered/node-red:5.0.10-24-minimal
@@ -74,7 +134,8 @@ services:
   simulator:
     build:
       context: ../..
-      dockerfile: services/simulator/Dockerfile
+      dockerfile: infra/docker/node-service.Dockerfile
+      args: { SERVICE: simulator }
     image: iotp/simulator:0.1.0
     restart: unless-stopped
     environment:
