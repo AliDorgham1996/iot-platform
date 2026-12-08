@@ -1,0 +1,19 @@
+# simulator
+
+A fake temperature/humidity device that follows contract v1. It lets every other part of
+the platform be built and tested before Ali's ESP32 takes its place.
+
+- Publishes `org/demo-org/dev/th-001/telemetry` every 5 s (QoS 1) with `temperature` (°C) and `humidity` (%RH).
+- Publishes retained `status` `{"v":1,"online":true}`; the MQTT Last Will flips it to `false` if the process dies.
+- Checks each payload against the contract before sending; a bug stops at the source.
+
+## Run
+
+In the stack: `make up` starts it. Alone (with a broker on localhost):
+
+```sh
+pnpm --filter @iotp/simulator build
+IOTP_SIM_MQTT_PASSWORD=... pnpm --filter @iotp/simulator start
+```
+
+Configuration: [config/README.md](config/README.md). Tests: `make -C services/simulator test`.
