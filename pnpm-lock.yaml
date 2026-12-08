@@ -223,6 +223,22 @@ importers:
         specifier: 3.6.6
         version: 3.6.6
 
+  services/command:
+    dependencies:
+      '@iotp/contracts':
+        specifier: workspace:^1.0.0
+        version: link:../../contracts
+      mqtt:
+        specifier: 5.17.0
+        version: 5.17.0
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+
   services/dashboard:
     dependencies:
       '@iotp/contracts':

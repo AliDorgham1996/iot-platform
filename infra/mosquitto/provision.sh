@@ -8,11 +8,12 @@ set -eu
 : "${IOTP_SIM_MQTT_PASSWORD:?missing}"
 : "${IOTP_MQTT_VIEWER_PASSWORD:?missing}"
 : "${IOTP_INGEST_MQTT_PASSWORD:?missing}"
+: "${IOTP_COMMAND_MQTT_PASSWORD:?missing}"
 ORG="${IOTP_SIM_ORG_ID:-demo-org}"
 DEV="${IOTP_SIM_DEVICE_ID:-th-001}"
 HOST="${IOTP_MQTT_HOST:-mosquitto}"
 
-for v in "$MOSQUITTO_DYNSEC_PASSWORD" "$IOTP_SIM_MQTT_PASSWORD" "$IOTP_MQTT_VIEWER_PASSWORD" "$IOTP_INGEST_MQTT_PASSWORD"; do
+for v in "$MOSQUITTO_DYNSEC_PASSWORD" "$IOTP_SIM_MQTT_PASSWORD" "$IOTP_MQTT_VIEWER_PASSWORD" "$IOTP_INGEST_MQTT_PASSWORD" "$IOTP_COMMAND_MQTT_PASSWORD"; do
   case "$v" in CHANGE_ME*) echo "provision: .env still has CHANGE_ME placeholders; run 'make env'" >&2; exit 1 ;; esac
 done
 
@@ -53,4 +54,15 @@ ensure createClient svc-ingest -p "$IOTP_INGEST_MQTT_PASSWORD"
 ensure setClientPassword svc-ingest "$IOTP_INGEST_MQTT_PASSWORD"
 ensure_client_role svc-ingest svc-ingest
 
-echo "provision: broker identities ready (device '$DEV' in org '$ORG', 'dev-viewer', 'svc-ingest')"
+# Command service: may publish only commands, and read only acks and status (never telemetry).
+# Which org a caller may command is checked by the service's API (token bound to one org) and RLS.
+# [impl REQ-CMD-009]
+ensure createRole svc-command
+ensure addRoleACL svc-command publishClientSend 'org/+/dev/+/cmd' allow 10
+ensure addRoleACL svc-command subscribePattern 'org/+/dev/+/cmd/ack' allow 10
+ensure addRoleACL svc-command subscribePattern 'org/+/dev/+/status' allow 10
+ensure createClient svc-command -p "$IOTP_COMMAND_MQTT_PASSWORD"
+ensure setClientPassword svc-command "$IOTP_COMMAND_MQTT_PASSWORD"
+ensure_client_role svc-command svc-command
+
+echo "provision: broker identities ready (device '$DEV' in org '$ORG', 'dev-viewer', 'svc-ingest', 'svc-command')"

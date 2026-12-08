@@ -1,5 +1,11 @@
 # Changelog: infra
 
+## 0.3.0 (unreleased)
+- Migration 0002: `iotp.device_state` and `iotp.commands` under RLS, role `iotp_command`, `iotp.expire_commands()`.
+- Compose: command service on 127.0.0.1:8091; the dashboard gets the command token.
+- Broker identity `svc-command` (publish `cmd`, read `cmd/ack` and `status`).
+- start-demo.cmd checks port 8091.
+
 ## 0.2.0 (unreleased)
 - Database migrations (`infra/db`), tenant tables with row-level security, telemetry hypertable, 30-day retention.
 - Compose: db-migrate job, ingest and dashboard services; one shared Node service Dockerfile.
