@@ -10,7 +10,12 @@ CLAUDE.md
 *.pem
 *.key
 *.crt
+*.p12
+*.pfx
+*.jks
 secrets/
+# npm/pnpm config can hold registry tokens
+.npmrc
 
 # Build output
 dist/
@@ -20,6 +25,12 @@ coverage/
 reports/
 *.tsbuildinfo
 .vite/
+.eslintcache
+*.tgz
+*.bundle
+
+# Local Docker data (the stack uses named volumes; this covers any bind-mounted data)
+infra/**/data/
 
 # PlatformIO / firmware
 .pio/
