@@ -20,6 +20,15 @@ describe('Windows start/stop scripts', () => {
     }
   });
 
+  it('TST-INFRA-013 every repo file the start script checks for exists', () => {
+    const ps1 = read('tools/windows/start-demo.ps1');
+    const paths = [...ps1.matchAll(/Join-Path \$RepoRoot '([^']+)'/g)].map((m) => m[1].replaceAll('\\', '/'));
+    expect(paths).toContain('infra/docker/node-service.Dockerfile');
+    for (const p of paths.filter((x) => /\.[A-Za-z]+$/.test(x) && !x.startsWith('.env') && !x.startsWith('logs/') && !x.startsWith('.local/'))) {
+      expect(() => read(p), p).not.toThrow();
+    }
+  });
+
   it('TST-INFRA-005 scripts are ASCII (Windows PowerShell 5.1 reads BOM-less files as ANSI)', () => {
     for (const file of [...Object.keys(scripts), ...Object.values(scripts).map((p) => p.replaceAll('\\', '/'))]) {
       expect([...read(file)].every((c) => c.charCodeAt(0) < 128), file).toBe(true);

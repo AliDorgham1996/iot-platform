@@ -117,7 +117,7 @@ Write-Host "Repo: $RepoRoot"
 
 # 1. Project files ------------------------------------------------------------
 Write-Step 'Checking project files'
-foreach ($f in @($ComposeFile, $EnvExample, (Join-Path $RepoRoot 'services\simulator\Dockerfile'), (Join-Path $RepoRoot 'pnpm-lock.yaml'))) {
+foreach ($f in @($ComposeFile, $EnvExample, (Join-Path $RepoRoot 'infra\docker\node-service.Dockerfile'), (Join-Path $RepoRoot 'pnpm-lock.yaml'))) {
   if (Test-Path -LiteralPath $f) { Write-Ok ("Found " + $f.Substring($RepoRoot.Length + 1)) }
   else { Write-Fail "Missing $f" 'Run the script from a complete checkout of the repo (git status, git switch feat/demo-foundation).' }
 }
