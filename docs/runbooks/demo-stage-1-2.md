@@ -11,8 +11,19 @@ device `th-001` (org `demo-org`) publishing temperature and humidity every 5 sec
 It checks the project files, Docker and Compose, Node/pnpm (warnings only, needed for tests),
 `.env` (creates it with random passwords the first time) and the ports 1883, 1880 and 5432.
 Each problem is printed with a fix. If all is fine it builds and starts the stack, waits until it
-is healthy, and prints the MQTTX settings including the read-only viewer password.
-A log of the checks is in `logs\start-demo.log` (git-ignored).
+is healthy, then opens the tools (the same as double-clicking **`open-demo.cmd`**):
+
+- **MQTTX** starts with a ready-made connection file `.local\mqttx-iotp-local.json` (viewer login,
+  password and the telemetry/status subscriptions, taken from `.env`). MQTTX has no way to add a
+  connection from outside, so the **first time only** you import it: Settings > Data Recovery >
+  JSON > click the file field, press Ctrl+V (the path is on the clipboard) > Confirm. After that,
+  just click `iotp-local` > Connect. The import is asked again only if `.env` changes.
+- **Node-RED** opens in the browser at http://localhost:1880 with the admin password on the
+  clipboard: user `admin`, click the password field, Ctrl+V. Let the browser save it.
+
+No password is printed. `.local\` and `logs\` are git-ignored. Note that Windows clipboard history
+(Win+V) keeps copied passwords; clear it if other people use your PC.
+A log of the checks is in `logs\start-demo.log`.
 
 To stop: double-click **`stop-demo.cmd`** (data is kept). To also delete all demo data, run
 `.\stop-demo.cmd -DeleteData` in a terminal and type `DELETE` to confirm.

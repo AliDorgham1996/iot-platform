@@ -43,6 +43,8 @@ firmware/**/.pio/
 
 # Logs (start-demo.cmd writes logs/start-demo.log)
 logs/
+# Local generated files with secrets (open-demo.cmd writes the MQTTX connection here)
+.local/
 *.log
 npm-debug.log*
 pnpm-debug.log*

@@ -8,6 +8,7 @@ const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const scripts = {
   'start-demo.cmd': 'tools\\windows\\start-demo.ps1',
   'stop-demo.cmd': 'tools\\windows\\stop-demo.ps1',
+  'open-demo.cmd': 'tools\\windows\\open-demo.ps1',
 };
 
 describe('Windows start/stop scripts', () => {
@@ -42,12 +43,37 @@ describe('Windows start/stop scripts', () => {
     const attrs = read('.gitattributes');
     expect(attrs).toMatch(/^\*\.cmd text eol=crlf$/m);
     expect(attrs).toMatch(/^\*\.ps1 text eol=crlf$/m);
-    expect(read('.gitignore').split(/\r?\n/)).toContain('logs/');
+    const ignored = read('.gitignore').split(/\r?\n/);
+    expect(ignored).toContain('logs/');
+    expect(ignored).toContain('.local/');
   });
 
   it('TST-INFRA-009 stop script deletes data only after typed confirmation', () => {
     const ps1 = read('tools/windows/stop-demo.ps1');
     expect(ps1).toMatch(/Read-Host 'Type DELETE to confirm'/);
     expect(ps1.indexOf("$composeArgs += '-v'")).toBeGreaterThan(ps1.indexOf("-ne 'DELETE'"));
+  });
+
+  // [test REQ-INFRA-007]
+  it('TST-INFRA-010 no script prints a password; open-demo writes secrets only under .local/', () => {
+    for (const ps1 of Object.values(scripts).map((p) => p.replaceAll('\\', '/'))) {
+      for (const line of read(ps1).split(/\r?\n/).filter((l) => /Write-(Host|Output)/.test(l))) {
+        expect(line, `${ps1}: ${line.trim()}`).not.toMatch(/PASSWORD|SECRET|\$connection|\$json/);
+      }
+    }
+    const open = read('tools/windows/open-demo.ps1');
+    expect(open).toMatch(/\$LocalDir\s+= Join-Path \$RepoRoot '\.local'/);
+    expect(open).toMatch(/\$ImportFile\s+= Join-Path \$LocalDir/);
+  });
+
+  // [test REQ-INFRA-007]
+  it('TST-INFRA-011 the MQTTX connection has the fields MQTTX requires and a fixed id', () => {
+    const open = read('tools/windows/open-demo.ps1');
+    for (const field of ['id', 'name', 'clientId', 'host', 'port', 'username', 'password', 'mqttVersion', 'subscriptions', 'isCollection']) {
+      expect(open).toMatch(new RegExp(`^\\s+${field}\\s+=`, 'm'));
+    }
+    expect(open).toMatch(/\$ConnectionId = '[0-9a-f-]{36}'/);
+    expect(open).toContain("port               = 1883");
+    expect(open).toContain('ConvertTo-Json -InputObject @($connection)');
   });
 });

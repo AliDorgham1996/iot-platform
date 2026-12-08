@@ -7,7 +7,8 @@
 #>
 [CmdletBinding()]
 param(
-  [switch]$SkipPortCheck
+  [switch]$SkipPortCheck,
+  [switch]$NoOpen
 )
 
 $ErrorActionPreference = 'Stop'
@@ -75,12 +76,6 @@ function New-EnvFile {
   }
   [System.IO.File]::WriteAllText($EnvFile, (($lines -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false)))
   return $count
-}
-
-function Get-EnvValue([string]$Name) {
-  $line = Get-Content -LiteralPath $EnvFile | Where-Object { $_ -match "^$Name=" } | Select-Object -First 1
-  if ($line) { return $line.Substring($Name.Length + 1) }
-  return $null
 }
 
 # ---------------------------------------------------------------------------
@@ -182,20 +177,15 @@ if ($code -ne 0) {
 }
 docker compose --env-file $EnvFile -f $ComposeFile ps --format 'table {{.Service}}\t{{.Status}}'
 
-# 7. How to watch ------------------------------------------------------------------
-$org = Get-EnvValue 'IOTP_SIM_ORG_ID'; if (-not $org) { $org = 'demo-org' }
+# 7. Open the tools ------------------------------------------------------------------
 Write-Host ''
 Write-Host 'The demo is running.' -ForegroundColor Green
-Write-Host ''
-Write-Host 'Watch the data in MQTTX (New Connection):' -ForegroundColor White
-Write-Host '  Host      : mqtt:// localhost'
-Write-Host '  Port      : 1883'
-Write-Host '  MQTT ver. : 5.0'
-Write-Host '  Username  : dev-viewer'
-Write-Host ('  Password  : ' + (Get-EnvValue 'IOTP_MQTT_VIEWER_PASSWORD') + '   (read-only dev login, from .env)')
-Write-Host "  Subscribe : org/$org/dev/+/telemetry   (and org/$org/dev/+/status)"
-Write-Host ''
-Write-Host 'Node-RED   : http://localhost:1880  (user admin, password IOTP_NODERED_ADMIN_PASSWORD in .env)'
-Write-Host 'Logs       : docker compose --env-file .env -f infra/compose/compose.yaml logs -f simulator'
-Write-Host 'Stop       : double-click stop-demo.cmd'
+Write-Host 'Logs : docker compose --env-file .env -f infra/compose/compose.yaml logs -f simulator'
+Write-Host 'Stop : double-click stop-demo.cmd'
+if (-not $NoOpen) {
+  # Opens MQTTX (connection prepared from .env) and Node-RED; passwords are never printed.
+  & (Join-Path $PSScriptRoot 'open-demo.ps1')
+} else {
+  Write-Host 'Open MQTTX and Node-RED later: double-click open-demo.cmd'
+}
 exit 0
