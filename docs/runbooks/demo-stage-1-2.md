@@ -1,7 +1,8 @@
-# Runbook: demo stages 1 and 2 (stack + contract + simulator)
+# Runbook: demo stages 1 to 3 (stack, simulator, storage, live chart)
 
-**What you get:** Mosquitto, TimescaleDB and Node-RED running locally, and one simulated
-device `th-001` (org `demo-org`) publishing temperature and humidity every 5 seconds.
+**What you get:** Mosquitto, TimescaleDB and Node-RED running locally, one simulated
+device `th-001` (org `demo-org`) publishing temperature and humidity every 5 seconds, the
+ingest service storing every reading in TimescaleDB, and a live chart at http://localhost:8090.
 
 ## 0. Easiest: double-click (Windows)
 
@@ -18,6 +19,8 @@ is healthy, then opens the tools:
   connection from outside, so the **first time only** you import it: Settings > Data Recovery >
   JSON > click the file field, press Ctrl+V (the path is on the clipboard) > Confirm. After that,
   just click `iotp-local` > Connect. The import is asked again only if `.env` changes.
+- **Dashboard** opens at http://localhost:8090: current temperature and humidity, and a chart
+  that grows every 5 s (green "live" dot top right). Pick 15 min to 24 h in "Window".
 - **Node-RED** opens in the browser at http://localhost:1880 with the admin password on the
   clipboard: user `admin`, click the password field, Ctrl+V. Let the browser save it.
 
@@ -72,7 +75,17 @@ Expected `ps`: `mosquitto`, `timescaledb`, `node-red` are `healthy`, `simulator`
 
 `dev-viewer` can only read. Publishing from MQTTX is refused by design (the broker answers "Not authorized").
 
-## 3. Other checks
+## 3. Check the stored data (stage 3)
+
+| What | How |
+|---|---|
+| Live chart | http://localhost:8090. A new point every 5 s; it survives `stop-demo.cmd` + `start-demo.cmd` because data is in the database. |
+| Rows in the database | SQLTools as `postgres` (password `IOTP_DB_PASSWORD`): `select time, metric, value_num from iotp.telemetry order by time desc limit 10;` (the superuser sees all orgs) |
+| Tenant isolation | As `iotp_reader` (password `IOTP_DB_READER_PASSWORD`): `select count(*) from iotp.telemetry;` returns 0 until you run `select set_config('app.current_org','demo-org',false);` |
+| Rejected messages | MQTTX, subscribe to `sys/dead-letter/#`. Each bad message shows a `reason`. |
+| Ingest log | `docker compose --env-file .env -f infra/compose/compose.yaml logs -f ingest` (a `stats` line every minute) |
+
+## 4. Other checks
 
 | What | How |
 |---|---|
@@ -81,7 +94,7 @@ Expected `ps`: `mosquitto`, `timescaledb`, `node-red` are `healthy`, `simulator`
 | Database | SQLTools: host `localhost`, port `5432`, db `iotp`, user `postgres`, password `IOTP_DB_PASSWORD`. Run `select extversion from pg_extension where extname='timescaledb';` (expect `2.32.2`). No tables yet: the ingest service creates them in Phase 1. |
 | All automated checks | `pnpm install`, `pnpm run build`, `pnpm run test` (unit), then `pnpm --filter @iotp/e2e run test:e2e` (needs the stack running) |
 
-## 4. Stop
+## 5. Stop
 
 ```powershell
 docker compose --env-file .env -f infra/compose/compose.yaml down        # keeps data
@@ -93,4 +106,6 @@ docker compose --env-file .env -f infra/compose/compose.yaml down -v     # also 
 - `required variable ... is missing a value: run make env`: create `.env` (step 1).
 - `mqtt-provision` exits 1 with `CHANGE_ME`: `.env` still has placeholders; delete it and run `node tools/gen-env.mjs` again.
 - You changed `IOTP_MQTT_ADMIN_PASSWORD` after the first start: the broker keeps the old one in its volume. Run `down -v` once (deletes broker data) and start again.
-- Port already in use (1883, 1880 or 5432): stop the other local Mosquitto/Postgres/Node-RED first.
+- Upgrading from stage 2: `start-demo.cmd` adds the new passwords (`IOTP_INGEST_MQTT_PASSWORD`, `IOTP_DB_INGEST_PASSWORD`, `IOTP_DB_READER_PASSWORD`) to your existing `.env` automatically; existing values are kept.
+- Dashboard shows "no devices registered": `db-migrate` did not run; check `docker compose ... logs db-migrate`.
+- Port already in use (1883, 1880, 5432 or 8090): stop the other local Mosquitto/Postgres/Node-RED first.
