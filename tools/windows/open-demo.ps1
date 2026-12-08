@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-  Opens the tools for watching the running demo: MQTTX (connection prepared from .env)
-  and Node-RED in the browser. Called at the end of start-demo.ps1 (start-demo.cmd).
+  Opens the tools for watching the running demo: MQTTX (connection prepared from .env),
+  the demo dashboard and Node-RED in the browser. Called at the end of start-demo.ps1 (start-demo.cmd).
   Never prints passwords. The MQTTX import file is written to .local\ (git-ignored).
   [impl REQ-INFRA-007]
 #>
@@ -143,7 +143,12 @@ if ($imported) {
   }
 }
 
-# 4. Node-RED -------------------------------------------------------------------------
+# 4. Dashboard ------------------------------------------------------------------------
+Write-Step 'Opening the demo dashboard'
+Start-Process 'http://localhost:8090' | Out-Null
+Write-Ok 'Browser opened at http://localhost:8090 (live temperature and humidity chart, no login on localhost)'
+
+# 5. Node-RED -------------------------------------------------------------------------
 if (-not $NoNodeRed) {
   Write-Step 'Opening Node-RED'
   Set-Clipboard -Value (Get-EnvValue 'IOTP_NODERED_ADMIN_PASSWORD' '')

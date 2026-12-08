@@ -23,7 +23,8 @@ $LogFile     = Join-Path $LogDir 'start-demo.log'
 $Ports       = @(
   @{ Port = 1883; Service = 'mosquitto';   What = 'MQTT broker' },
   @{ Port = 1880; Service = 'node-red';    What = 'Node-RED' },
-  @{ Port = 5432; Service = 'timescaledb'; What = 'TimescaleDB' }
+  @{ Port = 5432; Service = 'timescaledb'; What = 'TimescaleDB' },
+  @{ Port = 8090; Service = 'dashboard';   What = 'demo dashboard' }
 )
 $script:Failed = $false
 
@@ -76,6 +77,31 @@ function New-EnvFile {
   }
   [System.IO.File]::WriteAllText($EnvFile, (($lines -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false)))
   return $count
+}
+
+# Appends variables that are new in .env.example (new services); existing values never change.
+function Add-MissingEnv {
+  $have = @{}
+  foreach ($line in (Get-Content -LiteralPath $EnvFile)) { if ($line -match '^([A-Z0-9_]+)=') { $have[$Matches[1]] = $true } }
+  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  $added = @()
+  foreach ($line in (Get-Content -LiteralPath $EnvExample)) {
+    if ($line -notmatch '^([A-Z0-9_]+)=(.*)$' -or $have.ContainsKey($Matches[1])) { continue }
+    $name = $Matches[1]; $value = $Matches[2]
+    if ($value -eq 'CHANGE_ME') {
+      $bytes = New-Object byte[] 24
+      $rng.GetBytes($bytes)
+      $value = [Convert]::ToBase64String($bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=')
+    }
+    $added += "$name=$value"
+  }
+  if ($added.Count -gt 0) {
+    $text = [System.IO.File]::ReadAllText($EnvFile)
+    if ($text.Length -gt 0 -and -not $text.EndsWith("`n")) { $text += "`n" }
+    $text += "# Added by start-demo on $(Get-Date -Format yyyy-MM-dd)`n" + ($added -join "`n") + "`n"
+    [System.IO.File]::WriteAllText($EnvFile, $text, (New-Object System.Text.UTF8Encoding($false)))
+  }
+  return @($added | ForEach-Object { $_.Split('=')[0] })
 }
 
 # ---------------------------------------------------------------------------
@@ -143,7 +169,9 @@ if (Test-Path -LiteralPath $EnvFile) {
     Write-Fail '.env still contains CHANGE_ME placeholders.' 'Delete .env and run this script again; it will generate new random values.'
     exit 1
   }
-  Write-Ok '.env exists (kept as is)'
+  $new = @(Add-MissingEnv)
+  if ($new.Count -gt 0) { Write-Ok (".env exists; added new setting(s): " + ($new -join ', ')) }
+  else { Write-Ok '.env exists (kept as is)' }
 } else {
   $n = New-EnvFile
   Write-Ok ".env created with $n random secrets"

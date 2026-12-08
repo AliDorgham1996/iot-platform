@@ -1,6 +1,6 @@
 // [test REQ-INFRA-005] Secrets live only in a generated, git-ignored .env.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -34,5 +34,20 @@ describe('.env handling', () => {
     if (process.platform !== 'win32') expect(statSync(join(dir, '.env')).mode & 0o077).toBe(0);
     execFileSync(process.execPath, [script], { cwd: dir });
     expect(readFileSync(join(dir, '.env'), 'utf8')).toBe(first);
+  });
+
+  it('TST-INFRA-012 make env adds only variables that are new in .env.example and keeps existing values', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'iotp-env-'));
+    writeFileSync(join(dir, '.env.example'), 'A_PASSWORD=CHANGE_ME\nB_MODE=demo\n');
+    writeFileSync(join(dir, '.env'), 'A_PASSWORD=keep-me\n');
+    const script = new URL('tools/gen-env.mjs', root).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+    execFileSync(process.execPath, [script], { cwd: dir });
+    writeFileSync(join(dir, '.env.example'), 'A_PASSWORD=CHANGE_ME\nB_MODE=demo\nC_SECRET=CHANGE_ME\n');
+    execFileSync(process.execPath, [script], { cwd: dir });
+    const env = readFileSync(join(dir, '.env'), 'utf8');
+    expect(env).toMatch(/^A_PASSWORD=keep-me$/m);
+    expect(env).toMatch(/^B_MODE=demo$/m);
+    expect(env).toMatch(/^C_SECRET=[A-Za-z0-9_-]{32}$/m);
+    expect(env.match(/^B_MODE=/gm)).toHaveLength(1);
   });
 });
