@@ -29,6 +29,22 @@
       <div class="card"><div class="label">Temperature</div><div class="value" id="temperature">–</div><div class="unit">°C</div></div>
       <div class="card"><div class="label">Humidity</div><div class="value" id="humidity">–</div><div class="unit">%RH</div></div>
       <div class="card"><div class="label">Last reading</div><div class="value small" id="last">–</div></div>
+      <div class="card relay">
+        <div class="label">Relay <span id="online" class="pill">–</span></div>
+        <div class="relay-row">
+          <button id="relay-on" type="button">Turn on</button>
+          <button id="relay-off" type="button">Turn off</button>
+        </div>
+        <div class="relay-state">Wanted: <b id="desired">–</b> · Device reports: <b id="reported">–</b></div>
+        <div id="sync" class="unit"></div>
+      </div>
+    </section>
+    <section class="history">
+      <h2>Commands</h2>
+      <table>
+        <thead><tr><th>Sent</th><th>Command</th><th>By</th><th>Result</th><th>Reason</th></tr></thead>
+        <tbody id="commands"><tr><td colspan="5" class="muted">No commands yet.</td></tr></tbody>
+      </table>
     </section>
     <div id="chart" class="chart"></div>
     <p class="muted foot">Data: TimescaleDB, organisation-scoped by row-level security. Internal demo only (ADR-0010); the real dashboard comes in Phase 3.</p>

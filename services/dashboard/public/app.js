@@ -50,6 +50,80 @@ async function load() {
   };
 }
 
+// --- Relay control (stage 4) ------------------------------------------------------------
+const onOff = (v) => (v === true ? 'on' : v === false ? 'off' : '–');
+const STATE_TEXT = {
+  QUEUED: 'sent, waiting', IN_PROGRESS: 'in progress', SUCCEEDED: 'done', FAILED: 'failed',
+  TIMED_OUT: 'no answer (expired)', REJECTED: 'rejected by device',
+};
+
+function cell(text, cls) {
+  const td = document.createElement('td');
+  td.textContent = text;
+  if (cls) td.className = cls;
+  return td;
+}
+
+function renderState(s) {
+  $('desired').textContent = onOff(s.desiredOn);
+  $('reported').textContent = onOff(s.reportedOn);
+  $('online').textContent = s.online === true ? 'online' : s.online === false ? 'offline' : 'unknown';
+  $('online').className = `pill ${s.online === true ? 'online' : s.online === false ? 'offline' : ''}`;
+  $('relay-on').classList.toggle('active', s.reportedOn === true);
+  $('relay-off').classList.toggle('active', s.reportedOn === false);
+  const sync = $('sync');
+  if (s.desiredOn === null) sync.textContent = 'No command sent yet.';
+  else if (s.desiredOn === s.reportedOn) sync.textContent = 'Device matches what you asked for.';
+  else if (s.online === false) sync.textContent = 'Device is offline: it will switch when it comes back.';
+  else sync.textContent = 'Waiting for the device to confirm…';
+  sync.className = s.desiredOn !== null && s.desiredOn !== s.reportedOn ? 'unit warn' : 'unit';
+
+  const body = $('commands');
+  body.replaceChildren();
+  if (!s.commands.length) {
+    const tr = document.createElement('tr');
+    const td = cell('No commands yet.', 'muted');
+    td.colSpan = 5;
+    tr.append(td);
+    body.append(tr);
+  }
+  for (const c of s.commands) {
+    const tr = document.createElement('tr');
+    tr.append(
+      cell(new Date(c.createdAt).toLocaleTimeString()),
+      cell(`${c.name} ${onOff(c.params.on)}`),
+      cell(c.source === 'user' ? 'you' : 'catch-up'),
+      cell(STATE_TEXT[c.state] ?? c.state, `st ${c.state}`),
+      cell(c.reason ?? ''),
+    );
+    body.append(tr);
+  }
+}
+
+async function refreshState() {
+  const device = $('device').value;
+  if (!device) return;
+  const res = await fetch(`/api/state?device=${encodeURIComponent(device)}`);
+  if (res.ok) renderState(await res.json());
+  else $('sync').textContent = `State unavailable (${res.status}).`;
+}
+
+async function sendRelay(on) {
+  const device = $('device').value;
+  for (const b of ['relay-on', 'relay-off']) $(b).disabled = true;
+  try {
+    const res = await fetch(`/api/relay?device=${encodeURIComponent(device)}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ on }),
+    });
+    if (!res.ok) $('sync').textContent = `Command refused (${res.status}): ${(await res.json()).error ?? ''}`;
+    await refreshState();
+  } finally {
+    for (const b of ['relay-on', 'relay-off']) $(b).disabled = false;
+  }
+}
+
 async function init() {
   chart = echarts.init($('chart'), window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : null);
   chart.setOption({
@@ -72,7 +146,12 @@ async function init() {
   if (!devices.length) return setStatus('no devices registered');
   $('device').addEventListener('change', load);
   $('minutes').addEventListener('change', load);
+  $('relay-on').addEventListener('click', () => sendRelay(true));
+  $('relay-off').addEventListener('click', () => sendRelay(false));
+  $('device').addEventListener('change', refreshState);
   await load();
+  await refreshState();
+  setInterval(() => refreshState().catch(() => undefined), 1000);
 }
 
 init().catch((err) => setStatus(`error: ${err.message}`));

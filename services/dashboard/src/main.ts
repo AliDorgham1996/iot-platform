@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { SLUG_PATTERN } from '@iotp/contracts';
 import pg from 'pg';
+import { createCommandClient } from './command-client.js';
 import { ReadRepository } from './repository.js';
 import { createDashboardServer } from './server.js';
 
@@ -13,6 +14,9 @@ if (!password) throw new Error('Missing environment variable IOTP_DASH_DB_PASSWO
 const orgId = env.IOTP_DASH_ORG_ID ?? 'demo-org';
 if (!SLUG_PATTERN.test(orgId)) throw new Error('IOTP_DASH_ORG_ID must be a slug');
 const port = Number(env.IOTP_DASH_PORT ?? '8090');
+// On/off goes through the command service; without a token the dashboard stays read-only.
+const commandToken = env.IOTP_DASH_COMMAND_TOKEN;
+const commands = commandToken ? createCommandClient(env.IOTP_DASH_COMMAND_URL ?? 'http://localhost:8091', commandToken, orgId) : undefined;
 
 const pool = new pg.Pool({
   host: env.IOTP_DASH_DB_HOST ?? 'localhost',
@@ -31,8 +35,8 @@ const server = createDashboardServer(new ReadRepository(pool, orgId), {
   '/app.js': { path: pub('app.js'), type: 'text/javascript; charset=utf-8' },
   '/style.css': { path: pub('style.css'), type: 'text/css; charset=utf-8' },
   '/echarts.min.js': { path: require.resolve('echarts/dist/echarts.min.js'), type: 'text/javascript; charset=utf-8' },
-});
-server.listen(port, '0.0.0.0', () => console.log(JSON.stringify({ level: 'info', component: 'dashboard', msg: 'listening', port, orgId })));
+}, 1000, commands);
+server.listen(port, '0.0.0.0', () => console.log(JSON.stringify({ level: 'info', component: 'dashboard', msg: 'listening', port, orgId, commands: Boolean(commands) })));
 
 function shutdown(): void {
   server.close();

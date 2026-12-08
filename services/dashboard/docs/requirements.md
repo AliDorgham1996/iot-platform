@@ -4,5 +4,7 @@
 |---|---|---|
 | REQ-DASH-001 | Show the latest temperature and humidity and a chart of the last 15 min to 24 h for a chosen device, from TimescaleDB. | Stage 3 |
 | REQ-DASH-002 | New readings appear on the chart without reloading (Server-Sent Events, about 1 s). | Stage 3 |
-| REQ-DASH-003 | Validate every query parameter; send a strict Content-Security-Policy; answer only GET. | §6.2.5, OWASP ASVS |
+| REQ-DASH-003 | Validate every query parameter; send a strict Content-Security-Policy; answer only GET, except the relay POST of REQ-DASH-005. | §6.2.5, OWASP ASVS |
 | REQ-DASH-004 | Read through `iotp_reader` with RLS for one configured org; bound to localhost; never tenant-facing. | ADR-0010 |
+| REQ-DASH-005 | An on/off control per device sends explicit `on`/`off` through the command service with the dashboard's org-bound token, and shows online status, wanted vs reported state and the last 10 commands with their result (done, rejected with reason, no answer/expired). | Stage 4 |
+| REQ-DASH-006 | The relay POST accepts only same-origin JSON (`Origin`/`Sec-Fetch-Site` checked) and exactly `{"on": true\|false}`. | OWASP ASVS, ADR-0004 |

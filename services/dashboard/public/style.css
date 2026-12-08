@@ -18,3 +18,19 @@ main { padding: 0 24px 24px; }
 .unit { color: var(--muted); font-size: 13px; }
 .chart { margin-top: 16px; height: 420px; background: var(--card); border-radius: 10px; }
 .foot { font-size: 12px; margin-top: 12px; }
+.relay { min-width: 300px; }
+.relay-row { display: flex; gap: 8px; margin: 8px 0; }
+button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--muted); background: var(--card); color: var(--fg); cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: default; }
+button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.relay-state { font-size: 14px; }
+.pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--bg); margin-left: 6px; }
+.pill.online { color: #16a34a; } .pill.offline { color: #dc2626; }
+.history { margin-top: 16px; background: var(--card); border-radius: 10px; padding: 12px 18px; }
+.history h2 { font-size: 15px; margin: 0 0 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 4px 8px; border-top: 1px solid var(--bg); }
+.st { font-weight: 600; }
+.st.SUCCEEDED { color: #16a34a; } .st.QUEUED, .st.IN_PROGRESS { color: #d97706; }
+.st.REJECTED, .st.FAILED, .st.TIMED_OUT { color: #dc2626; }
+.warn { color: #d97706; }
