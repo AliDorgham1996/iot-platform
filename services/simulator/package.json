@@ -1,6 +1,6 @@
 {
   "name": "@iotp/simulator",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Simulated temperature/humidity device that speaks contract v1 over MQTT 5.",
   "type": "module",

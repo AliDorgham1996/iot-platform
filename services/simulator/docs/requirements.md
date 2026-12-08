@@ -7,3 +7,5 @@
 | REQ-SIM-003 | Every message is validated against contract v1 (and the 1 KB budget) before it is published; `seq` starts at 0 per boot. | ADR-0004 |
 | REQ-SIM-004 | Announce `online` retained on connect; Last Will publishes `offline` retained; a clean stop publishes `offline`. | ADR-0004 |
 | REQ-SIM-005 | Configuration only via `IOTP_SIM_*` environment variables; the password has no default; bad values stop startup. | §6.2.6, §9 |
+| REQ-SIM-006 | Subscribe to its own `cmd` topic; `relay.set {"on": bool}` sets the simulated relay; reply on its own `cmd/ack` with the same id (and correlation data); report `relay_on` in every telemetry message and send one at once after a change. The relay starts off after each boot. | ADR-0004, Stage 4 |
+| REQ-SIM-007 | Never run a command id twice (ring of the last 64 ids, same ack again); refuse with REJECTED and a reason: unknown command (`unknown_command`, e.g. a toggle), wrong params (`bad_params`), older than 60 s (`expired`), schema errors (`invalid_command`). | ADR-0004 |

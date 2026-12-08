@@ -1,16 +1,19 @@
 name: simulator
-version: 0.1.0
+version: 0.2.0
 owner: Ali
 kind: service
-features: [temperature-humidity, mqtt5, last-will-status, self-validation]
+features: [temperature-humidity, mqtt5, last-will-status, self-validation, relay-command, command-ack, executed-id-ring]
 provides:
   - topic: org/{orgId}/dev/{deviceId}/telemetry
   - topic: org/{orgId}/dev/{deviceId}/status
+  - topic: org/{orgId}/dev/{deviceId}/cmd/ack
 requires:
   - contract: contracts/telemetry@^1
   - contract: contracts/status@^1
+  - contract: contracts/command@^1
+  - contract: contracts/ack@^1
   - service: mosquitto
 integration:
-  inputs: []
-  outputs: [mqtt: "org/{orgId}/dev/{deviceId}/telemetry", mqtt: "org/{orgId}/dev/{deviceId}/status"]
+  inputs: [mqtt: "org/{orgId}/dev/{deviceId}/cmd"]
+  outputs: [mqtt: "org/{orgId}/dev/{deviceId}/telemetry", mqtt: "org/{orgId}/dev/{deviceId}/status", mqtt: "org/{orgId}/dev/{deviceId}/cmd/ack"]
 targets: [linux/amd64, linux/arm64]
