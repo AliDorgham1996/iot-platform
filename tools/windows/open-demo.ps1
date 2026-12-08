@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Opens the tools for watching the running demo: MQTTX (connection prepared from .env),
-  the demo dashboard and Node-RED in the browser. Called at the end of start-demo.ps1 (start-demo.cmd).
+  Node-RED and, last so it is the tab in front, the demo dashboard in the browser. Called at the end of start-demo.ps1 (start-demo.cmd).
   Never prints passwords. The MQTTX import file is written to .local\ (git-ignored).
   [impl REQ-INFRA-007]
 #>
@@ -143,18 +143,39 @@ if ($imported) {
   }
 }
 
-# 4. Dashboard ------------------------------------------------------------------------
-Write-Step 'Opening the demo dashboard'
-Start-Process 'http://localhost:8090' | Out-Null
-Write-Ok 'Browser opened at http://localhost:8090 (live temperature and humidity chart, no login on localhost)'
-
-# 5. Node-RED -------------------------------------------------------------------------
+# 4. Node-RED -------------------------------------------------------------------------
 if (-not $NoNodeRed) {
   Write-Step 'Opening Node-RED'
   Set-Clipboard -Value (Get-EnvValue 'IOTP_NODERED_ADMIN_PASSWORD' '')
-  Start-Process 'http://localhost:1880' | Out-Null
-  Write-Ok 'Browser opened at http://localhost:1880'
+  try {
+    Start-Process 'http://localhost:1880' -ErrorAction Stop | Out-Null
+    Write-Ok 'Browser opened at http://localhost:1880'
+  } catch {
+    Write-Warn2 "Could not open the browser ($($_.Exception.Message)). Open http://localhost:1880 yourself."
+  }
   Write-Host '  Log in as "admin". The password is on your clipboard: click the password field and press Ctrl+V.'
   Write-Host '  Tip: let the browser save it, then you never need to paste it again.'
 }
+
+# 5. Dashboard (opened last, so its tab is the one in front) ----------------------------
+Write-Step 'Opening the demo dashboard'
+$DashboardUrl = 'http://localhost:8090'
+$ready = $false
+for ($i = 0; $i -lt 30 -and -not $ready; $i++) {
+  try {
+    $r = Invoke-WebRequest -Uri "$DashboardUrl/healthz" -UseBasicParsing -TimeoutSec 2 -ErrorAction Stop
+    $ready = ($r.StatusCode -eq 200)
+  } catch { Start-Sleep -Seconds 1 }
+}
+if (-not $ready) { Write-Warn2 'The dashboard did not answer on /healthz within 30 s; opening it anyway. If the page is empty, reload it in a few seconds.' }
+try {
+  Start-Process $DashboardUrl -ErrorAction Stop | Out-Null
+  Write-Ok "Browser opened at $DashboardUrl (live temperature and humidity chart, no login on localhost)"
+} catch {
+  Write-Warn2 "Could not open the browser ($($_.Exception.Message)). Open $DashboardUrl yourself."
+}
+
+Write-Host ''
+Write-Host '  Dashboard : http://localhost:8090' -ForegroundColor White
+Write-Host '  Node-RED  : http://localhost:1880' -ForegroundColor White
 exit 0

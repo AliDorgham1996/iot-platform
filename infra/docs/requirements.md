@@ -8,7 +8,7 @@
 | REQ-INFRA-004 | Node-RED requires an admin login, has exec and file nodes removed, cannot install modules, and is internal only. | ADR-0005 |
 | REQ-INFRA-005 | Secrets come only from a git-ignored `.env`; `.env.example` holds placeholders; services refuse `CHANGE_ME` values. | §6.2.6 |
 | REQ-INFRA-006 | On Windows, double-clicking `start-demo.cmd` checks the requirements (project files, Docker running, Compose, ports, `.env`), gives a fix hint for each failure, then builds and starts the stack and prints the MQTTX settings; `stop-demo.cmd` stops it and deletes data only after typed confirmation. | Ali, 2026-12-08 |
-| REQ-INFRA-007 | At the end of `start-demo.cmd`, the start script opens MQTTX with a ready-made `iotp-local` connection (viewer login and subscriptions from `.env`, one-time import) and opens Node-RED with the admin password on the clipboard; no password is printed or committed. | Ali, 2026-12-08 |
+| REQ-INFRA-007 | At the end of `start-demo.cmd`, the start script opens MQTTX with a ready-made `iotp-local` connection (viewer login and subscriptions from `.env`, one-time import), opens Node-RED with the admin password on the clipboard, and opens the demo dashboard last so its tab is in front; no password is printed or committed. | Ali, 2026-12-08 |
 | REQ-DB-001 | Telemetry is stored in a TimescaleDB hypertable, one row per metric reading, with 30-day retention. | ADR-0009 |
 | REQ-DB-002 | A reading delivered twice (same org, device, metric, time) is stored once. | ADR-0004 |
 | REQ-DB-003 | Row-level security on orgs, devices and telemetry: a session sees and writes only rows of `app.current_org`; with no org it sees nothing. | ADR-0005 |

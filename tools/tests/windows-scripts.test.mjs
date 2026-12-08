@@ -84,4 +84,16 @@ describe('Windows start/stop scripts', () => {
     expect(open).toContain("port               = 1883");
     expect(open).toContain('ConvertTo-Json -InputObject @($connection)');
   });
+
+  // [test REQ-INFRA-007]
+  it('TST-INFRA-014 the dashboard opens last (tab in front), after its health check, with a fallback message', () => {
+    const open = read('tools/windows/open-demo.ps1');
+    const nodeRed = open.indexOf("Start-Process 'http://localhost:1880'");
+    const dash = open.indexOf('Start-Process $DashboardUrl');
+    expect(nodeRed).toBeGreaterThan(0);
+    expect(dash).toBeGreaterThan(nodeRed);
+    expect(open).toContain("$DashboardUrl = 'http://localhost:8090'");
+    expect(open.indexOf('/healthz')).toBeLessThan(dash);
+    expect(open.slice(dash)).toMatch(/catch \{\s+Write-Warn2 "Could not open the browser/);
+  });
 });

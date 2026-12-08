@@ -211,9 +211,9 @@ Write-Host 'The demo is running.' -ForegroundColor Green
 Write-Host 'Logs : docker compose --env-file .env -f infra/compose/compose.yaml logs -f simulator'
 Write-Host 'Stop : double-click stop-demo.cmd'
 if (-not $NoOpen) {
-  # Opens MQTTX (connection prepared from .env) and Node-RED; passwords are never printed.
+  # Opens MQTTX (connection prepared from .env), Node-RED and the dashboard (last, in front); passwords are never printed.
   & (Join-Path $PSScriptRoot 'open-demo.ps1')
 } else {
-  Write-Host 'MQTTX and Node-RED were not opened (-NoOpen).'
+  Write-Host 'MQTTX, Node-RED and the dashboard were not opened (-NoOpen). Dashboard: http://localhost:8090'
 }
 exit 0
