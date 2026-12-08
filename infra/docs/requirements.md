@@ -1,0 +1,9 @@
+# infra: requirements
+
+| ID | Requirement | Source |
+|---|---|---|
+| REQ-INFRA-001 | `make up` starts Mosquitto 2.1, TimescaleDB (TSL, pg17), Node-RED and the simulator from pinned images, waits for health, and binds every port to 127.0.0.1. | Phase 0, ADR-0008 |
+| REQ-INFRA-002 | The broker refuses anonymous and wrong-password clients; identities come from the dynamic-security plugin. | ADR-0005 |
+| REQ-INFRA-003 | Each device identity may publish only its own telemetry/status/ack and subscribe only to its own `cmd`; the dev viewer is read-only. | ADR-0005, §6.2.4 |
+| REQ-INFRA-004 | Node-RED requires an admin login, has exec and file nodes removed, cannot install modules, and is internal only. | ADR-0005 |
+| REQ-INFRA-005 | Secrets come only from a git-ignored `.env`; `.env.example` holds placeholders; services refuse `CHANGE_ME` values. | §6.2.6 |

@@ -1,0 +1,14 @@
+name: infra
+version: 0.1.0
+owner: Ali
+kind: infrastructure
+features: [compose-dev-stack, mosquitto-dynsec, timescaledb-tsl, node-red-internal]
+provides:
+  - service: mosquitto      # 127.0.0.1:1883
+  - service: timescaledb    # 127.0.0.1:5432
+  - service: node-red       # 127.0.0.1:1880, internal only
+requires: [docker-compose-v2]
+integration:
+  inputs: [env: .env]
+  outputs: []
+targets: [linux/amd64, linux/arm64]
