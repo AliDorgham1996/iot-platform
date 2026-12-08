@@ -36,13 +36,13 @@ build: ## Build every TypeScript package
 test: build ## Unit tests for every component (and repo tools)
 	pnpm run test
 
-test-integration: ## End-to-end checks against the running stack (needs make up)
+test-integration: build ## End-to-end checks against the running stack (needs make up)
 	pnpm --filter @iotp/e2e run test:e2e
 
-lint: ## ESLint + type checks
+lint: build ## ESLint + type checks
 	pnpm run lint
 
-report: ## Unit tests with coverage into <component>/reports/
+report: build ## Unit tests with coverage into <component>/reports/
 	pnpm -r --filter ./contracts --filter "./services/*" exec vitest run tests/unit --coverage.enabled --coverage.reporter=text-summary --coverage.reporter=html --coverage.reportsDirectory=reports/coverage
 
 trace: ## Regenerate docs/traceability/matrix.md
