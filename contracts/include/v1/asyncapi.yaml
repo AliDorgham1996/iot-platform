@@ -1,0 +1,69 @@
+# Device contract v1: MQTT topic tree. Schemas are the JSON files next to this one.
+# [impl REQ-CONTRACTS-005]
+asyncapi: 3.0.0
+info:
+  title: iot-platform device contract
+  version: 1.0.0
+  description: |
+    Topics between devices and the platform. orgId and deviceId are lowercase
+    slugs. The platform takes the tenant from the device credential, never from
+    the topic; ingest cross-checks the topic orgId (ADR-0005).
+    Device shadow topics arrive in 1.1.0 (Phase 4).
+defaultContentType: application/json
+servers:
+  local:
+    host: localhost:1883
+    protocol: mqtt
+    protocolVersion: '5'
+    description: Local Compose broker (development only).
+channels:
+  telemetry:
+    address: org/{orgId}/dev/{deviceId}/telemetry
+    parameters: { orgId: { $ref: '#/components/parameters/orgId' }, deviceId: { $ref: '#/components/parameters/deviceId' } }
+    messages:
+      telemetry: { $ref: '#/components/messages/telemetry' }
+  status:
+    address: org/{orgId}/dev/{deviceId}/status
+    parameters: { orgId: { $ref: '#/components/parameters/orgId' }, deviceId: { $ref: '#/components/parameters/deviceId' } }
+    messages:
+      status: { $ref: '#/components/messages/status' }
+  cmd:
+    address: org/{orgId}/dev/{deviceId}/cmd
+    parameters: { orgId: { $ref: '#/components/parameters/orgId' }, deviceId: { $ref: '#/components/parameters/deviceId' } }
+    messages:
+      command: { $ref: '#/components/messages/command' }
+  cmdAck:
+    address: org/{orgId}/dev/{deviceId}/cmd/ack
+    parameters: { orgId: { $ref: '#/components/parameters/orgId' }, deviceId: { $ref: '#/components/parameters/deviceId' } }
+    messages:
+      ack: { $ref: '#/components/messages/ack' }
+operations:
+  publishTelemetry:
+    action: receive
+    channel: { $ref: '#/channels/telemetry' }
+    summary: Device publishes readings (QoS 1).
+  publishStatus:
+    action: receive
+    channel: { $ref: '#/channels/status' }
+    summary: Device publishes retained online status; offline is its Last Will.
+  sendCommand:
+    action: send
+    channel: { $ref: '#/channels/cmd' }
+    summary: Platform sends a command (QoS 1, message expiry 30-60 s, correlation data = command id).
+    reply:
+      channel: { $ref: '#/channels/cmdAck' }
+components:
+  parameters:
+    orgId:
+      description: Tenant slug, ^[a-z0-9][a-z0-9-]{1,62}$
+    deviceId:
+      description: Device slug, ^[a-z0-9][a-z0-9-]{1,62}$
+  messages:
+    telemetry:
+      payload: { schemaFormat: application/schema+json;version=draft-2020-12, schema: { $ref: './telemetry.schema.json' } }
+    status:
+      payload: { schemaFormat: application/schema+json;version=draft-2020-12, schema: { $ref: './status.schema.json' } }
+    command:
+      payload: { schemaFormat: application/schema+json;version=draft-2020-12, schema: { $ref: './command.schema.json' } }
+    ack:
+      payload: { schemaFormat: application/schema+json;version=draft-2020-12, schema: { $ref: './ack.schema.json' } }

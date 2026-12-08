@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "files": {
+    "ack.schema.json": "121c20dbb8a193ba2ff64df748d3d85567709acf6674831781111c62336a11f4",
+    "asyncapi.yaml": "b38165fbc3caae354ccde24d013de5c0259a4cba13a898a7bfa445d141da555c",
+    "command.schema.json": "95508a4526a6c29bb38aa92f33fc773b1565cf77a938814d46f83232b6116551",
+    "status.schema.json": "1ed8f29cf657d06d0ae1130fae6b95f09072343a1322fa2acefd9e8b0eb71f81",
+    "telemetry.schema.json": "cff9b830030e7873f47a078ade5873ca2623c9127fa8f2be972be98dd9f1dc1c"
+  }
+}

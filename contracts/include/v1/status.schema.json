@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:iotp:contracts:status:v1",
+  "title": "Status v1",
+  "description": "Retained online/offline state on org/{orgId}/dev/{deviceId}/status. The offline message is the device's MQTT Last Will. [impl REQ-CONTRACTS-004]",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "online"],
+  "properties": {
+    "v": { "const": 1 },
+    "online": { "type": "boolean" },
+    "ts": { "type": "string", "format": "date-time", "maxLength": 35 }
+  }
+}

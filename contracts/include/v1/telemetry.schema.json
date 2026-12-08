@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:iotp:contracts:telemetry:v1",
+  "title": "Telemetry v1",
+  "description": "Device → cloud readings on org/{orgId}/dev/{deviceId}/telemetry. [impl REQ-CONTRACTS-001]",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "seq", "boot", "fw", "metrics"],
+  "properties": {
+    "v": { "const": 1, "description": "Contract major version." },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 35,
+      "description": "Time of the reading (RFC 3339, UTC). Required when the reading was buffered; otherwise the server uses its receive time."
+    },
+    "seq": { "type": "integer", "minimum": 0, "maximum": 4294967295, "description": "Message counter, restarts at 0 on every boot." },
+    "boot": { "type": "integer", "minimum": 0, "maximum": 4294967295, "description": "Boot counter, increments on every device start." },
+    "fw": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$",
+      "maxLength": 32,
+      "description": "Firmware version (SemVer)."
+    },
+    "metrics": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 32,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,31}$" },
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "number" },
+          { "type": "boolean" },
+          { "type": "string", "maxLength": 64 }
+        ]
+      },
+      "description": "Metric name (snake_case, defined by the device type) → value. Units live in the device-type schema, not here."
+    }
+  }
+}

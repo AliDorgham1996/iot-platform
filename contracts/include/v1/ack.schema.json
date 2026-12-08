@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:iotp:contracts:ack:v1",
+  "title": "Command acknowledgement v1",
+  "description": "Device → cloud result on org/{orgId}/dev/{deviceId}/cmd/ack (or the MQTT 5 response topic). QUEUED and TIMED_OUT are set by the server only. [impl REQ-CONTRACTS-003]",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "id", "state", "ts"],
+  "properties": {
+    "v": { "const": 1 },
+    "id": { "type": "string", "format": "uuid", "description": "The command id being acknowledged." },
+    "state": { "enum": ["IN_PROGRESS", "SUCCEEDED", "FAILED", "REJECTED"], "description": "REJECTED is final and never retried." },
+    "ts": { "type": "string", "format": "date-time", "maxLength": 35 },
+    "reason": { "type": "string", "maxLength": 128, "description": "Short machine-friendly reason for FAILED or REJECTED." }
+  },
+  "if": { "properties": { "state": { "enum": ["FAILED", "REJECTED"] } } },
+  "then": { "required": ["reason"], "properties": { "reason": { "type": "string", "minLength": 1 } } }
+}

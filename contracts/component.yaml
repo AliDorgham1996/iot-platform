@@ -1,0 +1,16 @@
+name: contracts
+version: 1.0.0
+owner: Ali
+kind: contract
+features: [json-schema-2020-12, asyncapi-3, ajv-validators, frozen-versions]
+provides:
+  - schema: urn:iotp:contracts:telemetry:v1
+  - schema: urn:iotp:contracts:command:v1
+  - schema: urn:iotp:contracts:ack:v1
+  - schema: urn:iotp:contracts:status:v1
+  - doc: include/v1/asyncapi.yaml
+requires: []
+integration:
+  inputs: []
+  outputs: [npm: "@iotp/contracts"]
+targets: [any]
