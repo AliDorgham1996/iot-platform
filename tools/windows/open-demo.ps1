@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Opens the tools for watching the running demo: MQTTX (connection prepared from .env)
-  and Node-RED in the browser. Called at the end of start-demo.ps1, or on its own via open-demo.cmd.
+  and Node-RED in the browser. Called at the end of start-demo.ps1 (start-demo.cmd).
   Never prints passwords. The MQTTX import file is written to .local\ (git-ignored).
   [impl REQ-INFRA-007]
 #>

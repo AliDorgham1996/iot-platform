@@ -186,6 +186,6 @@ if (-not $NoOpen) {
   # Opens MQTTX (connection prepared from .env) and Node-RED; passwords are never printed.
   & (Join-Path $PSScriptRoot 'open-demo.ps1')
 } else {
-  Write-Host 'Open MQTTX and Node-RED later: double-click open-demo.cmd'
+  Write-Host 'MQTTX and Node-RED were not opened (-NoOpen).'
 }
 exit 0

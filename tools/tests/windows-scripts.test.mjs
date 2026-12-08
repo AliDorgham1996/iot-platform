@@ -8,7 +8,6 @@ const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const scripts = {
   'start-demo.cmd': 'tools\\windows\\start-demo.ps1',
   'stop-demo.cmd': 'tools\\windows\\stop-demo.ps1',
-  'open-demo.cmd': 'tools\\windows\\open-demo.ps1',
 };
 
 describe('Windows start/stop scripts', () => {
@@ -56,7 +55,7 @@ describe('Windows start/stop scripts', () => {
 
   // [test REQ-INFRA-007]
   it('TST-INFRA-010 no script prints a password; open-demo writes secrets only under .local/', () => {
-    for (const ps1 of Object.values(scripts).map((p) => p.replaceAll('\\', '/'))) {
+    for (const ps1 of [...Object.values(scripts).map((p) => p.replaceAll('\\', '/')), 'tools/windows/open-demo.ps1']) {
       for (const line of read(ps1).split(/\r?\n/).filter((l) => /Write-(Host|Output)/.test(l))) {
         expect(line, `${ps1}: ${line.trim()}`).not.toMatch(/PASSWORD|SECRET|\$connection|\$json/);
       }

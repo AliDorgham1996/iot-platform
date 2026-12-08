@@ -11,7 +11,7 @@ device `th-001` (org `demo-org`) publishing temperature and humidity every 5 sec
 It checks the project files, Docker and Compose, Node/pnpm (warnings only, needed for tests),
 `.env` (creates it with random passwords the first time) and the ports 1883, 1880 and 5432.
 Each problem is printed with a fix. If all is fine it builds and starts the stack, waits until it
-is healthy, then opens the tools (the same as double-clicking **`open-demo.cmd`**):
+is healthy, then opens the tools:
 
 - **MQTTX** starts with a ready-made connection file `.local\mqttx-iotp-local.json` (viewer login,
   password and the telemetry/status subscriptions, taken from `.env`). MQTTX has no way to add a
