@@ -1,8 +1,9 @@
-# Runbook: demo stages 1 to 3 (stack, simulator, storage, live chart)
+# Runbook: demo stages 1 to 4 (stack, simulator, storage, live chart, on/off command)
 
 **What you get:** Mosquitto, TimescaleDB and Node-RED running locally, one simulated
 device `th-001` (org `demo-org`) publishing temperature and humidity every 5 seconds, the
-ingest service storing every reading in TimescaleDB, and a live chart at http://localhost:8090.
+ingest service storing every reading in TimescaleDB, a live chart at http://localhost:8090,
+and an on/off switch for the device's (simulated) relay.
 
 ## 0. Easiest: double-click (Windows)
 
@@ -10,7 +11,8 @@ ingest service storing every reading in TimescaleDB, and a live chart at http://
 2. Double-click **`start-demo.cmd`** in `D:\IOT_Dashboard`.
 
 It checks the project files, Docker and Compose, Node/pnpm (warnings only, needed for tests),
-`.env` (creates it with random passwords the first time) and the ports 1883, 1880 and 5432.
+`.env` (creates it with random passwords the first time) and the ports 1883, 1880, 5432, 8090
+and 8091.
 Each problem is printed with a fix. If all is fine it builds and starts the stack, waits until it
 is healthy, then opens the tools:
 
@@ -21,6 +23,8 @@ is healthy, then opens the tools:
   just click `iotp-local` > Connect. The import is asked again only if `.env` changes.
 - **Dashboard** opens at http://localhost:8090: current temperature and humidity, and a chart
   that grows every 5 s (green "live" dot top right). Pick 15 min to 24 h in "Window".
+  The **Relay** card has "Turn on" / "Turn off" and shows what you asked for, what the device
+  reports, and the last 10 commands with their result (see section 3b).
 - **Node-RED** opens in the browser at http://localhost:1880 with the admin password on the
   clipboard: user `admin`, click the password field, Ctrl+V. Let the browser save it.
 
@@ -85,13 +89,30 @@ Expected `ps`: `mosquitto`, `timescaledb`, `node-red` are `healthy`, `simulator`
 | Rejected messages | MQTTX, subscribe to `sys/dead-letter/#`. Each bad message shows a `reason`. |
 | Ingest log | `docker compose --env-file .env -f infra/compose/compose.yaml logs -f ingest` (a `stats` line every minute) |
 
+## 3b. Switch the relay (stage 4)
+
+| Try this | What you should see |
+|---|---|
+| Click **Turn on** | A row "relay.set on · you · sent, waiting" turns "done" within a second; "Device reports: on" and the button turns blue. |
+| Click **Turn off** | The same, back to off. Each command has its own id and expires after 30 s. |
+| Stop the device: `docker compose --env-file .env -f infra/compose/compose.yaml stop simulator`, then click **Turn on** | Relay shows "offline", the row stays "sent, waiting", then after 30 s "no answer (expired)". "Wanted: on" stays. |
+| Start it again: `... start simulator` | Within a few seconds a "catch-up" row appears, then "Device reports: on": the device got the wanted value when it came back. |
+| Watch the MQTT traffic | MQTTX (`iotp-local`): subscribe to `org/demo-org/dev/+/cmd` and `org/demo-org/dev/+/cmd/ack`. |
+| Command history | SQLTools as `postgres`: `select created_at, name, params, source, state, reason from iotp.commands order by created_at desc limit 10;` |
+
+Results: **done** (device confirmed), **rejected by device** (with a reason such as
+`unknown_command`; never retried), **no answer (expired)** (nobody answered within 30 s),
+**failed** (the broker was unreachable). The relay is simulated: it starts off whenever the
+simulator restarts, and the catch-up then switches it to what you last asked for.
+
 ## 4. Other checks
 
 | What | How |
 |---|---|
 | Simulator log | `docker compose --env-file .env -f infra/compose/compose.yaml logs -f simulator` |
 | Node-RED | Open http://localhost:1880, user `admin`, password `IOTP_NODERED_ADMIN_PASSWORD` from `.env` |
-| Database | SQLTools: host `localhost`, port `5432`, db `iotp`, user `postgres`, password `IOTP_DB_PASSWORD`. Run `select extversion from pg_extension where extname='timescaledb';` (expect `2.32.2`). No tables yet: the ingest service creates them in Phase 1. |
+| Database | SQLTools: host `localhost`, port `5432`, db `iotp`, user `postgres`, password `IOTP_DB_PASSWORD`. Run `select extversion from pg_extension where extname='timescaledb';` (expect `2.32.2`). |
+| Command service log | `docker compose --env-file .env -f infra/compose/compose.yaml logs -f command` (each command sent, acked or timed out) |
 | All automated checks | `pnpm install`, `pnpm run build`, `pnpm run test` (unit), then `pnpm --filter @iotp/e2e run test:e2e` (needs the stack running) |
 
 ## 5. Stop
@@ -107,5 +128,7 @@ docker compose --env-file .env -f infra/compose/compose.yaml down -v     # also 
 - `mqtt-provision` exits 1 with `CHANGE_ME`: `.env` still has placeholders; delete it and run `node tools/gen-env.mjs` again.
 - You changed `IOTP_MQTT_ADMIN_PASSWORD` after the first start: the broker keeps the old one in its volume. Run `down -v` once (deletes broker data) and start again.
 - Upgrading from stage 2: `start-demo.cmd` adds the new passwords (`IOTP_INGEST_MQTT_PASSWORD`, `IOTP_DB_INGEST_PASSWORD`, `IOTP_DB_READER_PASSWORD`) to your existing `.env` automatically; existing values are kept.
+- Upgrading from stage 3: `start-demo.cmd` adds `IOTP_COMMAND_MQTT_PASSWORD`, `IOTP_COMMAND_API_TOKEN` and `IOTP_DB_COMMAND_PASSWORD` to `.env` automatically.
+- Relay card says "State unavailable (503)": the command service is not up; check `docker compose ... logs command`.
 - Dashboard shows "no devices registered": `db-migrate` did not run; check `docker compose ... logs db-migrate`.
-- Port already in use (1883, 1880, 5432 or 8090): stop the other local Mosquitto/Postgres/Node-RED first.
+- Port already in use (1883, 1880, 5432, 8090 or 8091): stop the other local Mosquitto/Postgres/Node-RED first.

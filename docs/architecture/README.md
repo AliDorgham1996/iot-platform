@@ -1,24 +1,27 @@
 # Architecture
 
-## Now (demo stage 3)
+## Now (demo stage 4)
 
 ```
  simulator (th-001) --MQTT 5, QoS 1--> Mosquitto 2.1 (dynsec) --> MQTTX (dev-viewer, read-only)
-                                            |
-                                            +--$share/ingest--> ingest --batch, RLS--> TimescaleDB
-                                            |                     |                   iotp.telemetry
-                                            |                     +--> sys/dead-letter/ingest
+   ^  telemetry incl. relay_on              |
+   |  cmd/ack, status                       +--$share/ingest--> ingest --batch, RLS--> TimescaleDB
+   |                                        |                     +--> sys/dead-letter/ingest   iotp.telemetry
+   +---- cmd (expiry 30 s, id) -------------+<--- command :8091 --RLS--> iotp.device_state, iotp.commands
+                                            |        ^  acks, status (catch-up on "online")
                                             +--> Node-RED (internal only, no flows yet)
 
- browser --> dashboard :8090 (interim, iotp_reader + RLS, SSE live) --> TimescaleDB
+ browser --> dashboard :8090 (interim) --read, iotp_reader + RLS--> TimescaleDB
+                   +--on/off (token bound to one org)--> command
 ```
 
 Tenancy: the org comes from the device credential and registry; every service query sets
-`app.current_org`, and row-level security hides other orgs (ADR-0005, ADR-0009).
+`app.current_org`, and row-level security hides other orgs (ADR-0005, ADR-0009). Commands are
+checked three times: API token bound to one org, RLS on every write, broker ACLs (ADR-0011).
 
 ## Next
 
-Stage 4: the safe on/off command (MQTT 5 expiry + correlation, command state machine, device
-shadow). Phase 2 adds the Fastify API and Keycloak; the interim dashboard is then replaced.
+Phase 2 adds the Fastify API and Keycloak (user tokens with an org claim replace the demo token);
+the interim dashboard is then replaced. Shadow topics arrive with contracts 1.1.0.
 
 Topic tree and payloads: [`contracts/`](../../contracts/README.md). Decisions: [`adr/`](../adr/README.md).
