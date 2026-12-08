@@ -1,0 +1,87 @@
+// Small HTTP server: static page, JSON history and a Server-Sent Events live stream.
+// No framework on purpose: this dashboard is temporary (ADR-0010).
+// [impl REQ-DASH-001] [impl REQ-DASH-002] [impl REQ-DASH-003]
+import { readFile } from 'node:fs/promises';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { BadRequest, bucketSeconds, deviceParam, minutesParam } from './params.js';
+import type { Point, ReadRepository } from './repository.js';
+
+export interface StaticFile {
+  path: string;
+  type: string;
+}
+
+const SECURITY_HEADERS = {
+  'content-security-policy': "default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'cache-control': 'no-store',
+};
+
+type Reader = Pick<ReadRepository, 'devices' | 'history' | 'since'>;
+
+export function createDashboardServer(repo: Reader, files: Record<string, StaticFile>, livePollMs = 1000): Server {
+  const json = (res: ServerResponse, status: number, body: unknown) => {
+    res.writeHead(status, { ...SECURITY_HEADERS, 'content-type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(body));
+  };
+
+  async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' });
+
+    const file = files[url.pathname];
+    if (file) {
+      res.writeHead(200, { ...SECURITY_HEADERS, 'content-type': file.type });
+      res.end(await readFile(file.path));
+      return;
+    }
+    switch (url.pathname) {
+      case '/healthz':
+        return json(res, 200, { ok: true });
+      case '/api/devices':
+        return json(res, 200, await repo.devices());
+      case '/api/history': {
+        const device = deviceParam(url.searchParams);
+        const minutes = minutesParam(url.searchParams);
+        const bucket = bucketSeconds(minutes);
+        return json(res, 200, { device, minutes, bucketSeconds: bucket, points: await repo.history(device, minutes, bucket) });
+      }
+      case '/api/live':
+        return live(deviceParam(url.searchParams), req, res);
+      default:
+        return json(res, 404, { error: 'not found' });
+    }
+  }
+
+  function live(device: string, req: IncomingMessage, res: ServerResponse): void {
+    res.writeHead(200, { ...SECURITY_HEADERS, 'content-type': 'text/event-stream', connection: 'keep-alive' });
+    let cursor = new Date();
+    let busy = false;
+    const timer = setInterval(() => {
+      if (busy) return;
+      busy = true;
+      repo
+        .since(device, cursor)
+        .then((points: Point[]) => {
+          const last = points.at(-1);
+          if (last) {
+            cursor = new Date(last.t);
+            res.write(`data: ${JSON.stringify(points)}\n\n`);
+          } else res.write(': keep-alive\n\n');
+        })
+        .catch(() => res.write('event: error\ndata: "query failed"\n\n'))
+        .finally(() => (busy = false));
+    }, livePollMs);
+    req.on('close', () => clearInterval(timer));
+  }
+
+  return createServer((req, res) => {
+    handle(req, res).catch((err: unknown) => {
+      if (err instanceof BadRequest) return json(res, 400, { error: err.message });
+      console.error(JSON.stringify({ level: 'error', component: 'dashboard', msg: 'request failed', error: (err as Error).message }));
+      if (!res.headersSent) json(res, 500, { error: 'internal error' });
+      else res.end();
+    });
+  });
+}

@@ -1,0 +1,13 @@
+name: dashboard
+version: 0.1.0
+owner: Ali
+kind: app
+features: [live-chart, history-time-bucket, server-sent-events, single-org, interim]
+provides:
+  - http: 127.0.0.1:8090
+requires:
+  - service: timescaledb
+integration:
+  inputs: [db: iotp.telemetry, db: iotp.devices]
+  outputs: [http: "/", http: /api/history, http: /api/live]
+targets: [linux/amd64, linux/arm64]
