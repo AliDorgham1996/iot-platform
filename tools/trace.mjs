@@ -7,7 +7,7 @@ import { join, relative, sep } from 'node:path';
 
 const ROOT = process.cwd();
 const SKIP = new Set(['node_modules', 'dist', 'reports', 'coverage', '.git', '.pio', 'traceability']);
-const TEXT = /\.(ts|mjs|js|json|ya?ml|md|sh|c|h|conf)$/;
+const TEXT = /\.(ts|mjs|js|json|ya?ml|md|sh|ps1|cmd|c|h|conf)$/;
 
 function* walk(dir) {
   for (const name of readdirSync(dir)) {

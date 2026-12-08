@@ -41,7 +41,8 @@ firmware/**/.pio/
 *_cred.json
 .config.*.json
 
-# Logs
+# Logs (start-demo.cmd writes logs/start-demo.log)
+logs/
 *.log
 npm-debug.log*
 pnpm-debug.log*

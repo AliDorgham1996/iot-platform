@@ -3,7 +3,21 @@
 **What you get:** Mosquitto, TimescaleDB and Node-RED running locally, and one simulated
 device `th-001` (org `demo-org`) publishing temperature and humidity every 5 seconds.
 
-## 1. Start (PowerShell on Windows, no dev container needed)
+## 0. Easiest: double-click (Windows)
+
+1. Start Docker Desktop (the script also tries to start it for you).
+2. Double-click **`start-demo.cmd`** in `D:\IOT_Dashboard`.
+
+It checks the project files, Docker and Compose, Node/pnpm (warnings only, needed for tests),
+`.env` (creates it with random passwords the first time) and the ports 1883, 1880 and 5432.
+Each problem is printed with a fix. If all is fine it builds and starts the stack, waits until it
+is healthy, and prints the MQTTX settings including the read-only viewer password.
+A log of the checks is in `logs\start-demo.log` (git-ignored).
+
+To stop: double-click **`stop-demo.cmd`** (data is kept). To also delete all demo data, run
+`.\stop-demo.cmd -DeleteData` in a terminal and type `DELETE` to confirm.
+
+## 1. Start by hand (PowerShell on Windows, no dev container needed)
 
 Docker Desktop must show "Engine running" first.
 

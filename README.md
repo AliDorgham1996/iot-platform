@@ -16,7 +16,8 @@ make test       # unit tests
 make test-integration   # end-to-end checks against the running stack
 ```
 
-On Windows without the dev container, follow the PowerShell steps in
+On Windows, just double-click **`start-demo.cmd`** (and `stop-demo.cmd` to stop). It checks the
+requirements, starts everything and prints how to watch the data. Manual PowerShell steps are in
 [docs/runbooks/demo-stage-1-2.md](docs/runbooks/demo-stage-1-2.md). It also shows how to watch the data in MQTTX.
 
 ## Layout

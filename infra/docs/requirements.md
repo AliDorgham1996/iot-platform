@@ -7,3 +7,4 @@
 | REQ-INFRA-003 | Each device identity may publish only its own telemetry/status/ack and subscribe only to its own `cmd`; the dev viewer is read-only. | ADR-0005, §6.2.4 |
 | REQ-INFRA-004 | Node-RED requires an admin login, has exec and file nodes removed, cannot install modules, and is internal only. | ADR-0005 |
 | REQ-INFRA-005 | Secrets come only from a git-ignored `.env`; `.env.example` holds placeholders; services refuse `CHANGE_ME` values. | §6.2.6 |
+| REQ-INFRA-006 | On Windows, double-clicking `start-demo.cmd` checks the requirements (project files, Docker running, Compose, ports, `.env`), gives a fix hint for each failure, then builds and starts the stack and prints the MQTTX settings; `stop-demo.cmd` stops it and deletes data only after typed confirmation. | Ali, 2026-12-08 |
