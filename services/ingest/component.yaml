@@ -1,0 +1,16 @@
+name: ingest
+version: 0.1.0
+owner: Ali
+kind: service
+features: [mqtt-shared-subscription, schema-validation, device-registry-check, batch-insert, dead-letter, bounded-buffer]
+provides:
+  - topic: sys/dead-letter/ingest
+  - table: iotp.telemetry (rows)
+requires:
+  - contract: contracts/telemetry@^1
+  - service: mosquitto
+  - service: timescaledb
+integration:
+  inputs: [mqtt: "$share/ingest/org/+/dev/+/telemetry"]
+  outputs: [db: iotp.telemetry, mqtt: sys/dead-letter/ingest]
+targets: [linux/amd64, linux/arm64]
