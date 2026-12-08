@@ -1,0 +1,17 @@
+{
+  "name": "@iotp/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cross-component checks against the running Compose stack.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:e2e": "vitest run"
+  },
+  "devDependencies": {
+    "@iotp/contracts": "workspace:^1.0.0",
+    "@types/pg": "8.23.1",
+    "mqtt": "5.17.0",
+    "pg": "8.23.1"
+  }
+}
