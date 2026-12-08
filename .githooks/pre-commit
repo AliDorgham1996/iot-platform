@@ -1,0 +1,14 @@
+#!/bin/sh
+# Blocks a commit that adds a secret (gitleaks). Installed by `make setup`.
+# [impl REQ-SYS-002]
+# Uses a local gitleaks if present (dev container), otherwise the pinned Docker image.
+set -e
+IMAGE="zricethezav/gitleaks:v8.30.1"
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner .
+elif docker info >/dev/null 2>&1; then
+  docker run --rm -v "$(pwd):/repo" -w /repo "$IMAGE" git --pre-commit --staged --redact --no-banner /repo
+else
+  echo "pre-commit: gitleaks not found and Docker is not running; start Docker Desktop and retry." >&2
+  exit 1
+fi

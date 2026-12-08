@@ -1,0 +1,31 @@
+{
+  "name": "@iotp/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Versioned device contract: JSON Schemas, AsyncAPI topic tree, validators.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/include/index.d.ts",
+      "default": "./dist/include/index.js"
+    },
+    "./v1/*": "./include/v1/*"
+  },
+  "files": [
+    "dist",
+    "include"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "freeze": "node tools/freeze.mjs"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  },
+  "devDependencies": {
+    "@asyncapi/parser": "3.6.6"
+  }
+}

@@ -1,0 +1,7 @@
+# gitleaks configuration: default rules plus narrow, reviewed exceptions.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "SHA-256 file hashes in the contract freeze lock are not secrets"
+paths = ['''(^|/)contracts/include/v[0-9]+/frozen\.json$''']

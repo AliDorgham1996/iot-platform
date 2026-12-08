@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:iotp:contracts:command:v1",
+  "title": "Command v1",
+  "description": "Cloud → device request on org/{orgId}/dev/{deviceId}/cmd. Sent with MQTT 5 message expiry (30 to 60 s), response topic and correlation data = id. [impl REQ-CONTRACTS-002]",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "id", "name", "params", "ts"],
+  "properties": {
+    "v": { "const": 1 },
+    "id": { "type": "string", "format": "uuid", "description": "Command id; the device keeps a ring of executed ids and never runs one twice." },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,31}$",
+      "description": "<target>.<verb>, e.g. relay.set. Absolute values only, never toggles."
+    },
+    "params": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,31}$" },
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "number" },
+          { "type": "boolean" },
+          { "type": "string", "maxLength": 64 }
+        ]
+      }
+    },
+    "ts": { "type": "string", "format": "date-time", "maxLength": 35, "description": "Time the server issued the command." }
+  }
+}

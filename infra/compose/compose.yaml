@@ -1,0 +1,92 @@
+# Local development stack. Start with `make up` (needs .env from `make env`).
+# Images are pinned by exact version (ADR-0008); releases will pin digests.
+# Every port binds to 127.0.0.1 only: nothing is reachable from your network.
+# [impl REQ-INFRA-001]
+name: iotp
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.1.4-alpine
+    restart: unless-stopped
+    environment:
+      MOSQUITTO_DYNSEC_PASSWORD: ${IOTP_MQTT_ADMIN_PASSWORD:?run make env}
+    volumes:
+      - ../mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+    ports:
+      - "127.0.0.1:1883:1883"
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -u admin -P \"$$MOSQUITTO_DYNSEC_PASSWORD\" -t '$$SYS/broker/version' -C 1 -W 3 >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # One-shot job: creates per-device and dev-viewer broker identities, then exits.
+  mqtt-provision:
+    image: eclipse-mosquitto:2.1.4-alpine
+    restart: "no"
+    entrypoint: ["sh", "/provision.sh"]
+    environment:
+      MOSQUITTO_DYNSEC_PASSWORD: ${IOTP_MQTT_ADMIN_PASSWORD:?run make env}
+      IOTP_SIM_MQTT_PASSWORD: ${IOTP_SIM_MQTT_PASSWORD:?run make env}
+      IOTP_MQTT_VIEWER_PASSWORD: ${IOTP_MQTT_VIEWER_PASSWORD:?run make env}
+      IOTP_SIM_ORG_ID: ${IOTP_SIM_ORG_ID:-demo-org}
+      IOTP_SIM_DEVICE_ID: ${IOTP_SIM_DEVICE_ID:-th-001}
+    volumes:
+      - ../mosquitto/provision.sh:/provision.sh:ro
+    depends_on:
+      mosquitto: { condition: service_healthy }
+
+  timescaledb:
+    image: timescale/timescaledb:2.32.2-pg17
+    restart: unless-stopped
+    command: ["postgres", "-c", "timescaledb.telemetry_level=off"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${IOTP_DB_PASSWORD:?run make env}
+      POSTGRES_DB: iotp
+    volumes:
+      - timescaledb-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d iotp"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Internal integrations only (ADR-0005). Never exposed to tenants.
+  node-red:
+    image: nodered/node-red:5.0.10-24-minimal
+    restart: unless-stopped
+    environment:
+      IOTP_NODERED_ADMIN_PASSWORD: ${IOTP_NODERED_ADMIN_PASSWORD:?run make env}
+      IOTP_NODERED_CREDENTIAL_SECRET: ${IOTP_NODERED_CREDENTIAL_SECRET:?run make env}
+      TZ: ${IOTP_TZ:-UTC}
+    volumes:
+      - ../node-red/settings.js:/data/settings.js:ro
+      - node-red-data:/data
+    ports:
+      - "127.0.0.1:1880:1880"
+    depends_on:
+      mosquitto: { condition: service_healthy }
+
+  simulator:
+    build:
+      context: ../..
+      dockerfile: services/simulator/Dockerfile
+    image: iotp/simulator:0.1.0
+    restart: unless-stopped
+    environment:
+      IOTP_SIM_MQTT_URL: mqtt://mosquitto:1883
+      IOTP_SIM_MQTT_PASSWORD: ${IOTP_SIM_MQTT_PASSWORD:?run make env}
+      IOTP_SIM_ORG_ID: ${IOTP_SIM_ORG_ID:-demo-org}
+      IOTP_SIM_DEVICE_ID: ${IOTP_SIM_DEVICE_ID:-th-001}
+      IOTP_SIM_INTERVAL_MS: ${IOTP_SIM_INTERVAL_MS:-5000}
+    depends_on:
+      mqtt-provision: { condition: service_completed_successfully }
+
+volumes:
+  mosquitto-data:
+  timescaledb-data:
+  node-red-data:

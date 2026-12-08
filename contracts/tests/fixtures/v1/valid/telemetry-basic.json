@@ -1,0 +1,1 @@
+{ "v": 1, "ts": "2026-12-08T10:00:00Z", "seq": 42, "boot": 7, "fw": "0.1.0", "metrics": { "temperature": 24.5, "humidity": 61, "relay1": true } }

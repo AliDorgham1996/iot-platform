@@ -1,0 +1,155 @@
+<#
+.SYNOPSIS
+  Opens the tools for watching the running demo: MQTTX (connection prepared from .env)
+  and Node-RED in the browser. Called at the end of start-demo.ps1 (start-demo.cmd).
+  Never prints passwords. The MQTTX import file is written to .local\ (git-ignored).
+  [impl REQ-INFRA-007]
+#>
+[CmdletBinding()]
+param(
+  [switch]$NoNodeRed
+)
+
+Set-StrictMode -Version 3.0
+$ErrorActionPreference = 'Continue'
+
+$RepoRoot    = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$ComposeFile = Join-Path $RepoRoot 'infra\compose\compose.yaml'
+$EnvFile     = Join-Path $RepoRoot '.env'
+$LocalDir    = Join-Path $RepoRoot '.local'
+$ImportFile  = Join-Path $LocalDir 'mqttx-iotp-local.json'
+$MarkerFile  = Join-Path $LocalDir 'mqttx-imported.sha256'
+# Fixed id: importing again updates the same MQTTX connection instead of adding a copy.
+$ConnectionId = '6f3b2c1e-8d4a-4e5b-9f10-2a7c3d9e1b01'
+$Stamp        = '2026-12-08 00:00:00'
+
+function Write-Step([string]$Text) { Write-Host ''; Write-Host "==> $Text" -ForegroundColor Cyan }
+function Write-Ok([string]$Text)   { Write-Host "  [ OK ] $Text" -ForegroundColor Green }
+function Write-Warn2([string]$Text){ Write-Host "  [WARN] $Text" -ForegroundColor Yellow }
+
+function Get-EnvValue([string]$Name, [string]$Default) {
+  $line = Get-Content -LiteralPath $EnvFile | Where-Object { $_ -match "^$Name=" } | Select-Object -First 1
+  if ($line) { return $line.Substring($Name.Length + 1) }
+  return $Default
+}
+
+function Find-Mqttx {
+  $candidates = @(
+    (Join-Path $env:LOCALAPPDATA 'Programs\MQTTX\MQTTX.exe'),
+    (Join-Path $env:ProgramFiles 'MQTTX\MQTTX.exe')
+  )
+  if (${env:ProgramFiles(x86)}) { $candidates += (Join-Path ${env:ProgramFiles(x86)} 'MQTTX\MQTTX.exe') }
+  foreach ($c in $candidates) { if (Test-Path -LiteralPath $c) { return @{ Path = $c } } }
+  # Start menu shortcut (any installer) or Microsoft Store app.
+  if (Get-Command Get-StartApps -ErrorAction SilentlyContinue) {
+    $app = Get-StartApps | Where-Object { $_.Name -like 'MQTTX*' } | Select-Object -First 1
+    if ($app) { return @{ Path = "shell:AppsFolder\$($app.AppID)" } }
+  }
+  return $null
+}
+
+Set-Location -LiteralPath $RepoRoot
+
+# 1. Is the demo running? ---------------------------------------------------------
+Write-Step 'Checking the demo is running'
+if (-not (Test-Path -LiteralPath $EnvFile)) {
+  Write-Host '  [FAIL] No .env yet. Double-click start-demo.cmd first.' -ForegroundColor Red
+  exit 1
+}
+$running = @(docker compose --env-file $EnvFile -f $ComposeFile ps --status running --services 2>$null)
+if ($running -notcontains 'mosquitto') {
+  Write-Host '  [FAIL] The broker is not running. Double-click start-demo.cmd first.' -ForegroundColor Red
+  exit 1
+}
+Write-Ok ('Running: ' + ($running -join ', '))
+
+# 2. MQTTX connection file ------------------------------------------------------------
+Write-Step 'Preparing the MQTTX connection'
+$org = Get-EnvValue 'IOTP_SIM_ORG_ID' 'demo-org'
+$subscription = {
+  param([string]$Topic, [string]$Alias, [string]$Color)
+  [ordered]@{ topic = $Topic; qos = 1; disabled = $false; alias = $Alias; color = $Color; createAt = $Stamp }
+}
+$connection = [ordered]@{
+  id                 = $ConnectionId
+  name               = 'iotp-local'
+  clientId           = 'mqttx-iotp'
+  clientIdWithTime   = $true
+  host               = 'localhost'
+  port               = 1883
+  protocol           = 'mqtt'
+  path               = '/mqtt'
+  ssl                = $false
+  certType           = ''
+  rejectUnauthorized = $true
+  ca                 = ''
+  cert               = ''
+  key                = ''
+  clean              = $true
+  keepalive          = 60
+  connectTimeout     = 10
+  reconnect          = $false
+  reconnectPeriod    = 4000
+  username           = 'dev-viewer'
+  password           = (Get-EnvValue 'IOTP_MQTT_VIEWER_PASSWORD' '')
+  mqttVersion        = '5.0'
+  unreadMessageCount = 0
+  messages           = @()
+  subscriptions      = @(
+    (& $subscription "org/$org/dev/+/telemetry" 'telemetry' '#34C388'),
+    (& $subscription "org/$org/dev/+/status" 'status' '#6ECBEE')
+  )
+  will               = [ordered]@{ lastWillTopic = ''; lastWillPayload = ''; lastWillQos = 0; lastWillRetain = $false; properties = @{} }
+  properties         = @{}
+  parentId           = $null
+  isCollection       = $false
+  createAt           = $Stamp
+  updateAt           = $Stamp
+}
+New-Item -ItemType Directory -Force -Path $LocalDir | Out-Null
+$json = ConvertTo-Json -InputObject @($connection) -Depth 6
+[System.IO.File]::WriteAllText($ImportFile, $json, (New-Object System.Text.UTF8Encoding($false)))
+$hash = (Get-FileHash -LiteralPath $ImportFile -Algorithm SHA256).Hash
+$imported = (Test-Path -LiteralPath $MarkerFile) -and ((Get-Content -LiteralPath $MarkerFile -Raw).Trim() -eq $hash)
+Write-Ok 'Connection file ready: .local\mqttx-iotp-local.json (git-ignored, contains the viewer password)'
+
+# 3. Open MQTTX ------------------------------------------------------------------------
+Write-Step 'Opening MQTTX'
+$mqttx = Find-Mqttx
+if ($mqttx) {
+  Start-Process -FilePath $mqttx.Path | Out-Null
+  Write-Ok 'MQTTX started'
+} else {
+  Write-Warn2 'MQTTX not found. Install it with: winget install EMQX.MQTTX   (or from https://mqttx.app)'
+}
+
+if ($imported) {
+  Write-Host '  In MQTTX: click the connection "iotp-local", then Connect. The data appears every 5 s.'
+} else {
+  Set-Clipboard -Value $ImportFile
+  Write-Host ''
+  Write-Host '  One-time import (MQTTX has no way to add a connection from outside):' -ForegroundColor White
+  Write-Host '    1. In MQTTX click Settings (gear icon, bottom left), then Data Recovery (under Advanced).'
+  Write-Host '    2. Format: JSON.'
+  Write-Host '    3. Click the file field and press Ctrl+V: the file path is already on your clipboard.'
+  Write-Host '       (Or browse to .local\mqttx-iotp-local.json in the repo.)'
+  Write-Host '    4. Click Confirm. Then open the connection "iotp-local" and click Connect.'
+  Write-Host '       The subscriptions to telemetry and status are already included.'
+  Write-Host ''
+  $answer = Read-Host '  Press Enter when the import is done (type S to skip for now)'
+  if ($answer -notmatch '^[sS]') {
+    Set-Content -LiteralPath $MarkerFile -Value $hash -Encoding ascii
+    Write-Ok 'Import remembered. Next time MQTTX just opens; no import needed unless .env changes.'
+  }
+}
+
+# 4. Node-RED -------------------------------------------------------------------------
+if (-not $NoNodeRed) {
+  Write-Step 'Opening Node-RED'
+  Set-Clipboard -Value (Get-EnvValue 'IOTP_NODERED_ADMIN_PASSWORD' '')
+  Start-Process 'http://localhost:1880' | Out-Null
+  Write-Ok 'Browser opened at http://localhost:1880'
+  Write-Host '  Log in as "admin". The password is on your clipboard: click the password field and press Ctrl+V.'
+  Write-Host '  Tip: let the browser save it, then you never need to paste it again.'
+}
+exit 0

@@ -1,0 +1,6 @@
+{
+  // Use the TypeScript version pinned in package.json, not the one bundled with VS Code.
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "eslint.useFlatConfig": true
+}
