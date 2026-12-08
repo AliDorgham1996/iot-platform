@@ -15,3 +15,4 @@ Status is one of `Proposed`, `Accepted`, `Superseded by ADR-NNNN`. Never edit an
 | [0008](0008-portable-toolchain.md) | Portable toolchain | Accepted |
 | [0009](0009-telemetry-storage-model.md) | Telemetry storage model | Accepted |
 | [0010](0010-interim-demo-dashboard.md) | Interim demo dashboard | Accepted |
+| [0011](0011-device-commands-and-desired-state.md) | Device commands and desired state | Accepted |

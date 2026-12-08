@@ -1,0 +1,18 @@
+name: command
+version: 0.1.0
+owner: Ali
+kind: service
+features: [explicit-on-off, command-expiry, ack-tracking, desired-state, reconnect-catch-up, org-bound-api-token]
+provides:
+  - api: http://command:8091/v1/orgs/{org}/devices/{device}
+  - table: iotp.commands, iotp.device_state (rows)
+requires:
+  - contract: contracts/command@^1
+  - contract: contracts/ack@^1
+  - contract: contracts/status@^1
+  - service: mosquitto
+  - service: timescaledb
+integration:
+  inputs: [http: POST relay, mqtt: "org/+/dev/+/cmd/ack", mqtt: "org/+/dev/+/status"]
+  outputs: [mqtt: "org/{org}/dev/{device}/cmd", db: iotp.commands, db: iotp.device_state]
+targets: [linux/amd64, linux/arm64]
