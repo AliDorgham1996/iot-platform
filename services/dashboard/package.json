@@ -1,6 +1,6 @@
 {
   "name": "@iotp/dashboard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Interim demo dashboard: live chart of one org's telemetry (ADR-0010). Replaced by apps/web + API.",
   "type": "module",

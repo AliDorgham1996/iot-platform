@@ -24,7 +24,8 @@ $Ports       = @(
   @{ Port = 1883; Service = 'mosquitto';   What = 'MQTT broker' },
   @{ Port = 1880; Service = 'node-red';    What = 'Node-RED' },
   @{ Port = 5432; Service = 'timescaledb'; What = 'TimescaleDB' },
-  @{ Port = 8090; Service = 'dashboard';   What = 'demo dashboard' }
+  @{ Port = 8090; Service = 'dashboard';   What = 'demo dashboard' },
+  @{ Port = 8091; Service = 'command';     What = 'command service' }
 )
 $script:Failed = $false
 

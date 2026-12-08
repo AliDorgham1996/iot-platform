@@ -37,4 +37,45 @@ describe('SimulatedDevice', () => {
     const device = new SimulatedDevice(1, 'not-semver', 1, fixedNow);
     expect(() => device.nextTelemetry()).toThrow(/contract v1/);
   });
+
+  // [test REQ-SIM-006]
+  it('TST-SIM-009 relay.set switches the relay, acks SUCCEEDED and reports relay_on in telemetry', () => {
+    const device = new SimulatedDevice(1, '0.1.0', 1, fixedNow);
+    expect(device.nextTelemetry().metrics.relay_on).toBe(false);
+    const out = device.handleCommand(cmd(ID1, 'relay.set', { on: true }));
+    expect(out).toEqual({ ack: { v: 1, id: ID1, state: 'SUCCEEDED', ts: '2026-12-08T10:00:00.000Z' }, changed: true });
+    expect(validators.ack(out.ack)).toBe(true);
+    expect(device.nextTelemetry().metrics.relay_on).toBe(true);
+    // Same value again: still SUCCEEDED (absolute value), nothing changes.
+    expect(device.handleCommand(cmd(ID2, 'relay.set', { on: true }))).toMatchObject({ ack: { state: 'SUCCEEDED' }, changed: false });
+  });
+
+  // [test REQ-SIM-007]
+  it('TST-SIM-010 a redelivered command id is not run twice and gets the same ack', () => {
+    const device = new SimulatedDevice(1, '0.1.0', 1, fixedNow);
+    const first = device.handleCommand(cmd(ID1, 'relay.set', { on: true }));
+    device.handleCommand(cmd(ID2, 'relay.set', { on: false }));
+    const again = device.handleCommand(cmd(ID1, 'relay.set', { on: true }));
+    expect(again).toEqual({ ack: first.ack, changed: false });
+    expect(device.relay).toBe(false);
+  });
+
+  // [test REQ-SIM-007]
+  it('TST-SIM-011 unknown commands, toggles, bad params and stale commands are REJECTED with a reason', () => {
+    const device = new SimulatedDevice(1, '0.1.0', 1, fixedNow);
+    expect(device.handleCommand(cmd(ID1, 'relay.toggle', {})).ack).toMatchObject({ state: 'REJECTED', reason: 'unknown_command' });
+    expect(device.handleCommand(cmd(ID2, 'relay.set', { on: 'yes' })).ack).toMatchObject({ state: 'REJECTED', reason: 'bad_params' });
+    expect(device.handleCommand(cmd(ID3, 'relay.set', { on: true }, '2026-12-08T09:58:00.000Z')).ack).toMatchObject({ state: 'REJECTED', reason: 'expired' });
+    expect(device.handleCommand(Buffer.from(JSON.stringify({ v: 1, id: ID4, name: 'relay.set' }))).ack).toMatchObject({ state: 'REJECTED', reason: 'invalid_command' });
+    expect(device.handleCommand(Buffer.from('not json')).ack).toBeNull();
+    expect(device.relay).toBe(false);
+  });
 });
+
+const ID1 = '00000000-0000-4000-8000-000000000001';
+const ID2 = '00000000-0000-4000-8000-000000000002';
+const ID3 = '00000000-0000-4000-8000-000000000003';
+const ID4 = '00000000-0000-4000-8000-000000000004';
+function cmd(id: string, name: string, params: Record<string, unknown>, ts = '2026-12-08T09:59:59.000Z'): Buffer {
+  return Buffer.from(JSON.stringify({ v: 1, id, name, params, ts }));
+}

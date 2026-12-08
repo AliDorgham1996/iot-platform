@@ -1,5 +1,5 @@
 // Simulator entry point: connect with MQTT 5, announce status (Last Will = offline), publish telemetry.
-// [impl REQ-SIM-001] [impl REQ-SIM-004]
+// [impl REQ-SIM-001] [impl REQ-SIM-004] [impl REQ-SIM-006]
 import { deviceTopic } from '@iotp/contracts';
 import mqtt from 'mqtt';
 import { loadConfig } from './config.js';
@@ -10,6 +10,8 @@ const config = loadConfig(process.env);
 const device = new SimulatedDevice(config.boot, config.fw, config.seed);
 const telemetryTopic = deviceTopic(config.orgId, config.deviceId, 'telemetry');
 const statusTopic = deviceTopic(config.orgId, config.deviceId, 'status');
+const commandTopic = deviceTopic(config.orgId, config.deviceId, 'cmd');
+const ackTopic = deviceTopic(config.orgId, config.deviceId, 'cmd/ack');
 
 const client = mqtt.connect(config.mqttUrl, {
   protocolVersion: 5,
@@ -39,11 +41,27 @@ function publishTelemetry(): void {
 
 client.on('connect', () => {
   log('info', 'connected', { url: config.mqttUrl, clientId: `${config.orgId}.${config.deviceId}` });
-  client.publish(statusTopic, JSON.stringify(device.status(true)), { qos: 1, retain: true });
+  // Subscribe before announcing online, so the catch-up command sent on "online" is not missed.
+  client.subscribe(commandTopic, { qos: 1 }, (err) => {
+    if (err) log('error', 'command subscribe failed', { error: err.message });
+    client.publish(statusTopic, JSON.stringify(device.status(true)), { qos: 1, retain: true });
+  });
   if (!timer) {
     publishTelemetry();
     timer = setInterval(publishTelemetry, config.intervalMs);
   }
+});
+client.on('message', (topic, payload, packet) => {
+  if (topic !== commandTopic) return;
+  const { ack, changed } = device.handleCommand(payload);
+  if (!ack) return log('warn', 'unreadable command ignored', { topic });
+  // Answer on our own ack topic. A response topic is only honoured if it is that same topic.
+  const responseTopic = packet.properties?.responseTopic;
+  const replyTo = responseTopic === ackTopic ? responseTopic : ackTopic;
+  const correlationData = packet.properties?.correlationData;
+  client.publish(replyTo, JSON.stringify(ack), { qos: 1, ...(correlationData ? { properties: { correlationData } } : {}) });
+  log('info', 'command', { id: ack.id, state: ack.state, reason: ack.reason, relayOn: device.relay });
+  if (changed) publishTelemetry(); // report the new state right away (reported state)
 });
 client.on('reconnect', () => log('warn', 'reconnecting'));
 client.on('error', (err) => log('error', 'mqtt error', { error: err.message }));

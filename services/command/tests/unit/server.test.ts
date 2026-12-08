@@ -1,0 +1,41 @@
+import type { AddressInfo } from 'node:net';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createCommandServer } from '../../src/server.js';
+
+const TOKEN = 'k'.repeat(32);
+const sent: Array<[string, string, boolean]> = [];
+const api = {
+  setRelay: async (o: string, d: string, on: boolean) => (sent.push([o, d, on]), { id: 'x', state: 'QUEUED' as const, desiredOn: on, expiresAt: 'e' }),
+  view: async () => ({ desiredOn: true, version: 1, reportedOn: true, reportedAt: null, commands: [], online: true }),
+};
+const server = createCommandServer(api, [{ name: 'dashboard', token: TOKEN, orgId: 'demo-org' }]);
+let base = '';
+beforeAll(async () => {
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(() => {
+  server.closeAllConnections();
+  server.close();
+});
+
+const post = (path: string, body: unknown, token = TOKEN, type = 'application/json') =>
+  fetch(`${base}${path}`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': type }, body: JSON.stringify(body) });
+
+describe('command HTTP API', () => {
+  // [test REQ-CMD-005] [test REQ-CMD-006]
+  it('TST-CMD-013 needs a token, stays inside the token org and validates the body', async () => {
+    expect((await fetch(`${base}/healthz`)).status).toBe(200);
+    expect((await post('/v1/orgs/demo-org/devices/th-001/relay', { on: true }, 'wrong'.repeat(8))).status).toBe(401);
+    expect((await post('/v1/orgs/other-org/devices/th-001/relay', { on: true })).status).toBe(403);
+    expect((await post('/v1/orgs/demo-org/devices/th-001/relay', { toggle: true })).status).toBe(400);
+    expect((await post('/v1/orgs/demo-org/devices/th-001/relay', { on: true }, TOKEN, 'text/plain')).status).toBe(415);
+    expect((await post('/v1/orgs/demo-org/devices/th-001/relay', { on: 'x'.repeat(2000) })).status).toBe(413);
+    expect(sent).toEqual([]);
+    const ok = await post('/v1/orgs/demo-org/devices/th-001/relay', { on: true });
+    expect(ok.status).toBe(202);
+    expect(sent).toEqual([['demo-org', 'th-001', true]]);
+    const view = await fetch(`${base}/v1/orgs/demo-org/devices/th-001`, { headers: { authorization: `Bearer ${TOKEN}` } });
+    expect(await view.json()).toMatchObject({ desiredOn: true, online: true });
+  });
+});

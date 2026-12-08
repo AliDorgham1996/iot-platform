@@ -6,7 +6,8 @@ set -eu
 : "${PGPASSWORD:?missing}"
 : "${IOTP_DB_INGEST_PASSWORD:?missing}"
 : "${IOTP_DB_READER_PASSWORD:?missing}"
-for v in "$PGPASSWORD" "$IOTP_DB_INGEST_PASSWORD" "$IOTP_DB_READER_PASSWORD"; do
+: "${IOTP_DB_COMMAND_PASSWORD:?missing}"
+for v in "$PGPASSWORD" "$IOTP_DB_INGEST_PASSWORD" "$IOTP_DB_READER_PASSWORD" "$IOTP_DB_COMMAND_PASSWORD"; do
   case "$v" in CHANGE_ME*) echo "migrate: .env still has CHANGE_ME placeholders" >&2; exit 1 ;; esac
 done
 export PGHOST="${PGHOST:-timescaledb}" PGUSER="${PGUSER:-postgres}" PGDATABASE="${PGDATABASE:-iotp}"
@@ -28,9 +29,10 @@ for file in /migrations/*.sql; do
 done
 
 # Passwords come from .env on every run, so .env stays the source of truth (never logged).
-$PSQL -v ingest_pw="$IOTP_DB_INGEST_PASSWORD" -v reader_pw="$IOTP_DB_READER_PASSWORD" <<'SQL'
+$PSQL -v ingest_pw="$IOTP_DB_INGEST_PASSWORD" -v reader_pw="$IOTP_DB_READER_PASSWORD" -v command_pw="$IOTP_DB_COMMAND_PASSWORD" <<'SQL'
 ALTER ROLE iotp_ingest PASSWORD :'ingest_pw';
 ALTER ROLE iotp_reader PASSWORD :'reader_pw';
+ALTER ROLE iotp_command PASSWORD :'command_pw';
 SQL
 
 # Development seed: the demo org and the simulated device (project pack import comes in Phase 4).
