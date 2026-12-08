@@ -86,14 +86,18 @@ describe('Windows start/stop scripts', () => {
   });
 
   // [test REQ-INFRA-007]
-  it('TST-INFRA-014 the dashboard opens last (tab in front), after its health check, with a fallback message', () => {
+  it('TST-INFRA-014 the dashboard opens last (tab in front), after its health check, and every open is logged', () => {
     const open = read('tools/windows/open-demo.ps1');
-    const nodeRed = open.indexOf("Start-Process 'http://localhost:1880'");
-    const dash = open.indexOf('Start-Process $DashboardUrl');
+    const nodeRed = open.indexOf("Open-Url 'http://localhost:1880/'");
+    const dash = open.indexOf('Open-Url $DashboardUrl');
     expect(nodeRed).toBeGreaterThan(0);
     expect(dash).toBeGreaterThan(nodeRed);
-    expect(open).toContain("$DashboardUrl = 'http://localhost:8090'");
-    expect(open.indexOf('/healthz')).toBeLessThan(dash);
-    expect(open.slice(dash)).toMatch(/catch \{\s+Write-Warn2 "Could not open the browser/);
+    expect(open).toContain("$DashboardUrl = 'http://localhost:8090/'");
+    expect(open.indexOf('http://127.0.0.1:8090/healthz')).toBeLessThan(dash);
+    expect(open).not.toMatch(/Start-Process '?http/); // every URL goes through Open-Url
+    const fn = open.slice(open.indexOf('function Open-Url'), open.indexOf('Set-Location'));
+    expect(fn).toMatch(/Write-Log "open: Start-Process \$Url ok"/);
+    expect(fn).toContain("Start-Process -FilePath 'explorer.exe' -ArgumentList $Url");
+    expect(open).toContain("Join-Path $RepoRoot 'logs\\open-demo.log'");
   });
 });
