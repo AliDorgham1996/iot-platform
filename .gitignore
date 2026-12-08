@@ -54,6 +54,7 @@ desktop.ini
 .idea/
 .vscode/*
 !.vscode/extensions.json
+!.vscode/settings.json
 
 # Local Claude Code settings
 .claude/settings.local.json
