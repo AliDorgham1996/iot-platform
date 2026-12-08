@@ -17,6 +17,7 @@ dist/
 build/
 out/
 coverage/
+reports/
 *.tsbuildinfo
 .vite/
 

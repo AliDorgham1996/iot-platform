@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/reports
+**/coverage
+.git
+.env
+.env.*
+*.pem
+*.key
+CLAUDE.md

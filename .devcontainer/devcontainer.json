@@ -1,0 +1,21 @@
+{
+  "name": "iot-platform",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "node",
+  "features": {
+    // Own Docker engine inside the container, so `make up` bind mounts resolve to repo paths.
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "forwardPorts": [1883, 1880, 5432],
+  "portsAttributes": {
+    "1883": { "label": "MQTT (Mosquitto)" },
+    "1880": { "label": "Node-RED (internal)" },
+    "5432": { "label": "TimescaleDB" }
+  },
+  "postCreateCommand": "make setup",
+  "customizations": {
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode", "ms-azuretools.vscode-docker", "platformio.platformio-ide", "mtxr.sqltools", "mtxr.sqltools-driver-pg"]
+    }
+  }
+}
