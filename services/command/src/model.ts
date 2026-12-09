@@ -1,12 +1,13 @@
 // Pure command rules (no I/O), so they are unit-tested on their own.
-// [impl REQ-CMD-001] [impl REQ-CMD-002] [impl REQ-CMD-003] [impl REQ-CMD-006]
+// [impl REQ-CMD-001] [impl REQ-CMD-002] [impl REQ-CMD-003] [impl REQ-CMD-006] [impl REQ-CMD-010]
 import { timingSafeEqual } from 'node:crypto';
 import { createValidators, type AckV1, type CommandV1 } from '@iotp/contracts';
 import type { ApiClient } from './config.js';
 
 const validators = createValidators();
 
-export const RELAY_SET = 'relay.set';
+/** Channel name of the relay output in the demo device type (kept for the /relay route). */
+export const RELAY_CHANNEL = 'relay_on';
 export type CommandState = 'QUEUED' | 'IN_PROGRESS' | 'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'REJECTED';
 export const OPEN_STATES: readonly CommandState[] = ['QUEUED', 'IN_PROGRESS'];
 
@@ -28,9 +29,16 @@ export function parseRelayRequest(body: unknown): boolean {
   return on;
 }
 
-/** The contract v1 command for an absolute relay value, checked against the schema. */
-export function buildRelayCommand(id: string, on: boolean, now: Date): CommandV1 {
-  const cmd: CommandV1 = { v: 1, id, name: RELAY_SET, params: { on }, ts: now.toISOString() };
+/** Body of POST .../outputs/{channel}: exactly {"value": <absolute value>}. */
+export function parseOutputRequest(body: unknown): unknown {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new HttpError(400, 'body must be {"value": ...}');
+  if (Object.keys(body).length !== 1 || !('value' in body)) throw new HttpError(400, 'body must be {"value": ...}');
+  return (body as { value: unknown }).value;
+}
+
+/** The contract v1 command for an absolute output value, checked against the schema. */
+export function buildCommand(id: string, name: string, params: Record<string, number | boolean>, now: Date): CommandV1 {
+  const cmd: CommandV1 = { v: 1, id, name, params, ts: now.toISOString() };
   if (!validators.command(cmd)) throw new Error(`command breaks contract v1: ${JSON.stringify(validators.command.errors)}`);
   return cmd;
 }

@@ -1,6 +1,6 @@
 // Database access as iotp_command (NOBYPASSRLS). Every statement except the expiry sweep runs
 // in a transaction that sets app.current_org, so RLS keeps each call inside one org (ADR-0005).
-// [impl REQ-CMD-005] [impl REQ-DB-006] [impl REQ-DB-007]
+// [impl REQ-CMD-005] [impl REQ-CMD-011] [impl REQ-DB-006] [impl REQ-DB-007] [impl REQ-DB-008]
 import pg from 'pg';
 import type { CommandState } from './model.js';
 
@@ -16,11 +16,18 @@ export interface CommandRow {
   updatedAt: string;
 }
 
-export interface DeviceView {
-  desiredOn: boolean | null;
+export type OutputValue = number | boolean;
+
+export interface OutputState {
+  channel: string;
+  desired: OutputValue | null;
   version: number;
-  reportedOn: boolean | null;
+  reported: OutputValue | null;
   reportedAt: string | null;
+}
+
+export interface DeviceView {
+  outputs: OutputState[];
   commands: CommandRow[];
 }
 
@@ -33,8 +40,8 @@ export interface NewCommand {
   source: 'user' | 'reconcile';
   createdAt: Date;
   expiresAt: Date;
-  /** Set for user commands: the new desired value. Reconcile commands do not change it. */
-  desiredOn?: boolean;
+  /** Set for user commands: the new desired value of one output. Reconcile commands do not change it. */
+  desired?: { channel: string; value: OutputValue };
 }
 
 const iso = (d: Date) => d.toISOString();
@@ -68,12 +75,14 @@ export class CommandRepository {
   /** Stores the command (and the new desired value) in one transaction. */
   create(cmd: NewCommand): Promise<void> {
     return this.inOrg(cmd.orgId, async (c) => {
-      if (cmd.desiredOn !== undefined) {
+      if (cmd.desired !== undefined) {
+        const { channel, value } = cmd.desired;
         await c.query(
-          `INSERT INTO iotp.device_state (org_id, device_id, desired_on) VALUES ($1, $2, $3)
-           ON CONFLICT (org_id, device_id)
-           DO UPDATE SET desired_on = EXCLUDED.desired_on, version = iotp.device_state.version + 1, updated_at = now()`,
-          [cmd.orgId, cmd.deviceId, cmd.desiredOn],
+          `INSERT INTO iotp.desired_outputs (org_id, device_id, channel, value_num, value_bool) VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (org_id, device_id, channel)
+           DO UPDATE SET value_num = EXCLUDED.value_num, value_bool = EXCLUDED.value_bool,
+                         version = iotp.desired_outputs.version + 1, updated_at = now()`,
+          [cmd.orgId, cmd.deviceId, channel, typeof value === 'number' ? value : null, typeof value === 'boolean' ? value : null],
         );
       }
       await c.query(
@@ -104,23 +113,30 @@ export class CommandRepository {
     });
   }
 
-  /** Desired value of a device, or null if nobody has asked for one yet. */
-  desired(orgId: string, deviceId: string): Promise<boolean | null> {
+  /** Desired values of a device's outputs (only those somebody has set). */
+  desired(orgId: string, deviceId: string): Promise<Array<{ channel: string; value: OutputValue }>> {
     return this.inOrg(orgId, async (c) => {
-      const d = await c.query<{ desired_on: boolean }>('SELECT desired_on FROM iotp.device_state WHERE device_id = $1', [deviceId]);
-      return d.rows[0]?.desired_on ?? null;
+      const r = await c.query<{ channel: string; value_num: number | null; value_bool: boolean | null }>(
+        'SELECT channel, value_num, value_bool FROM iotp.desired_outputs WHERE device_id = $1 ORDER BY channel',
+        [deviceId],
+      );
+      return r.rows.map((x) => ({ channel: x.channel, value: (x.value_bool ?? x.value_num) as OutputValue }));
     });
   }
 
-  /** Desired vs reported state and the last 10 commands, for the dashboard. */
-  view(orgId: string, deviceId: string): Promise<DeviceView> {
+  /** Desired vs reported value per output channel and the last 10 commands, for the dashboard. */
+  view(orgId: string, deviceId: string, channels: string[]): Promise<DeviceView> {
     return this.inOrg(orgId, async (c) => {
-      const d = await c.query<{ desired_on: boolean; version: string }>('SELECT desired_on, version FROM iotp.device_state WHERE device_id = $1', [deviceId]);
-      const rep = await c.query<{ value_bool: boolean; time: Date }>(
-        `SELECT value_bool, time FROM iotp.telemetry
-          WHERE device_id = $1 AND metric = 'relay_on' AND time > now() - interval '1 day'
-          ORDER BY time DESC LIMIT 1`,
+      const d = await c.query<{ channel: string; value_num: number | null; value_bool: boolean | null; version: string }>(
+        'SELECT channel, value_num, value_bool, version FROM iotp.desired_outputs WHERE device_id = $1',
         [deviceId],
+      );
+      // Reported = the device's own latest reading of the output's metric (same name as the channel).
+      const rep = await c.query<{ metric: string; value_num: number | null; value_bool: boolean | null; time: Date }>(
+        `SELECT DISTINCT ON (metric) metric, value_num, value_bool, time FROM iotp.telemetry
+          WHERE device_id = $1 AND metric = ANY($2) AND time > now() - interval '1 day'
+          ORDER BY metric, time DESC`,
+        [deviceId, channels],
       );
       const cmds = await c.query<{
         id: string; name: string; params: Record<string, unknown>; source: 'user' | 'reconcile'; state: CommandState;
@@ -131,10 +147,17 @@ export class CommandRepository {
         [deviceId],
       );
       return {
-        desiredOn: d.rows[0]?.desired_on ?? null,
-        version: Number(d.rows[0]?.version ?? 0),
-        reportedOn: rep.rows[0]?.value_bool ?? null,
-        reportedAt: rep.rows[0] ? iso(rep.rows[0].time) : null,
+        outputs: channels.map((channel) => {
+          const des = d.rows.find((x) => x.channel === channel);
+          const r = rep.rows.find((x) => x.metric === channel);
+          return {
+            channel,
+            desired: des ? ((des.value_bool ?? des.value_num) as OutputValue) : null,
+            version: Number(des?.version ?? 0),
+            reported: r ? ((r.value_bool ?? r.value_num) as OutputValue | null) : null,
+            reportedAt: r ? iso(r.time) : null,
+          };
+        }),
         commands: cmds.rows.map((r) => ({
           id: r.id, name: r.name, params: r.params, source: r.source, state: r.state, reason: r.reason,
           createdAt: iso(r.created_at), expiresAt: iso(r.expires_at), updatedAt: iso(r.updated_at),

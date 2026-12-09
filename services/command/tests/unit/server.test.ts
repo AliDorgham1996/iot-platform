@@ -3,10 +3,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCommandServer } from '../../src/server.js';
 
 const TOKEN = 'k'.repeat(32);
-const sent: Array<[string, string, boolean]> = [];
+const sent: Array<[string, string, unknown]> = [];
+const res = (channel: string, value: boolean | number) => ({ id: 'x', state: 'QUEUED' as const, channel, value, expiresAt: 'e' });
 const api = {
-  setRelay: async (o: string, d: string, on: boolean) => (sent.push([o, d, on]), { id: 'x', state: 'QUEUED' as const, desiredOn: on, expiresAt: 'e' }),
-  view: async () => ({ desiredOn: true, version: 1, reportedOn: true, reportedAt: null, commands: [], online: true }),
+  setRelay: async (o: string, d: string, on: boolean) => (sent.push([o, d, on]), res('relay_on', on)),
+  setOutput: async (o: string, d: string, c: string, v: unknown) => (sent.push([`${o}/${c}`, d, v]), res(c, v as number)),
+  view: async () => ({ outputs: [], commands: [], online: true, declared: [], desiredOn: true, reportedOn: true }),
 };
 const server = createCommandServer(api, [{ name: 'dashboard', token: TOKEN, orgId: 'demo-org' }]);
 let base = '';
@@ -37,5 +39,15 @@ describe('command HTTP API', () => {
     expect(sent).toEqual([['demo-org', 'th-001', true]]);
     const view = await fetch(`${base}/v1/orgs/demo-org/devices/th-001`, { headers: { authorization: `Bearer ${TOKEN}` } });
     expect(await view.json()).toMatchObject({ desiredOn: true, online: true });
+  });
+
+  // [test REQ-CMD-010]
+  it('TST-CMD-016 sets any declared output through /outputs/{channel}', async () => {
+    sent.length = 0;
+    expect((await post('/v1/orgs/demo-org/devices/th-001/outputs/setpoint', { value: 4.2 })).status).toBe(202);
+    expect((await post('/v1/orgs/demo-org/devices/th-001/outputs/Bad-Name', { value: 1 })).status).toBe(400);
+    expect((await post('/v1/orgs/demo-org/devices/th-001/outputs/setpoint', { on: 1 })).status).toBe(400);
+    expect((await post('/v1/orgs/other-org/devices/th-001/outputs/setpoint', { value: 1 })).status).toBe(403);
+    expect(sent).toEqual([['demo-org/setpoint', 'th-001', 4.2]]);
   });
 });
