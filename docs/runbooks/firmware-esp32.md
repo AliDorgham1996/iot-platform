@@ -17,10 +17,34 @@ For Ali's ESP32 DevKit (ESP32-WROOM-32, micro-USB). Flash natively on Windows wi
 
 1. In `D:\IOT_Dashboard\firmware\ports\esp32\include\` copy `site_config.example.h` to
    `site_config.h` (same folder).
-2. Fill in your **2.4 GHz** Wi-Fi name and password. Leave the broker lines as they are until the
-   platform side for the board is set up (next stage); the board runs fine without it (sensors,
-   LED off, display), it just keeps retrying the broker.
+2. Fill in your **2.4 GHz** Wi-Fi name and password, and the broker lines from section 1b.
 3. `site_config.h` is git-ignored. Never commit it.
+
+## 1b. Once: connect the board to the platform
+
+The platform registers `esp-001` itself (broker login, access rules, device row). You only open the
+broker to your home network and copy its password into the firmware.
+
+1. Stop the demo (`stop-demo.cmd`, keep the data).
+2. In `D:\IOT_Dashboard\.env` set `IOTP_MQTT_BIND=0.0.0.0`. Default `127.0.0.1` means this PC only.
+   Plain MQTT with passwords: do this on your **home** network only, never on public Wi-Fi.
+3. Start the demo (`start-demo.cmd`). It adds `IOTP_ESP_DEVICE_ID` and a fresh
+   `IOTP_ESP_MQTT_PASSWORD` to `.env` if they are missing.
+4. Allow port 1883 through the Windows firewall, private networks only (PowerShell **as admin**):
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "iotp MQTT 1883 (LAN demo)" -Direction Inbound -Protocol TCP -LocalPort 1883 -Profile Private -Action Allow
+   ```
+
+   Your Wi-Fi must be set to **Private** in Windows (Settings, Network, Wi-Fi, your network).
+   Remove the rule later with `Remove-NetFirewallRule -DisplayName "iotp MQTT 1883 (LAN demo)"`.
+5. Find the PC's address: `ipconfig`, the **IPv4 Address** of the Wi-Fi adapter, e.g. `192.168.1.23`.
+6. In `site_config.h` set:
+   - `IOTP_MQTT_URI` to `"mqtt://192.168.1.23:1883"` (your address),
+   - `IOTP_MQTT_PASSWORD` to the value of `IOTP_ESP_MQTT_PASSWORD` from `.env`,
+   - `IOTP_ORG_ID "demo-org"` and `IOTP_DEVICE_ID "esp-001"` (must match `.env`).
+
+If the PC's address changes (new DHCP lease), update `IOTP_MQTT_URI` and flash again.
 
 Pins are all in `ports/esp32/include/board_pins.h`; task timing in `rtos_config.h`.
 
@@ -92,8 +116,12 @@ Or the **plug** button. Expected after a reset:
 I (…) main: iotp firmware, device type esp32-demo-node, boot 1
 I (…) net: Wi-Fi connected
 I (…) app: free stack: iotp_app … of 6144 B, iotp_sensor … of 3072 B
-W (…) net: MQTT disconnected          <- normal until the board is set up on the platform
+I (…) net: MQTT connected
 ```
+
+Then in the dashboard pick **esp-001 · ESP32 demo node**: temperature and humidity update every
+5 s. `MQTT disconnected` repeating means: wrong IP or password in `site_config.h`, firewall rule
+missing, Wi-Fi set to Public, or `IOTP_MQTT_BIND` still `127.0.0.1`.
 
 `boot` goes up by one on every reset. `DHT11 read failed` means check the DHT11 wiring (GPIO4).
 

@@ -1,6 +1,8 @@
 # Changelog: infra
 
 ## 0.5.0 (unreleased)
+- Real ESP32 board `esp-001`: broker identity, access rules and device row from `.env` (`IOTP_ESP_DEVICE_ID`, `IOTP_ESP_MQTT_PASSWORD`); provisioning refuses `CHANGE_ME`.
+- `IOTP_MQTT_BIND` (default `127.0.0.1`) lets the broker listen on the LAN for the board.
 - Migration 0003: `iotp.desired_outputs` (desired value per output channel, RLS); relay values copied from `device_state`.
 - Shared Dockerfile also copies `device-types/`.
 
