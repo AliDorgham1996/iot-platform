@@ -1,5 +1,5 @@
 name: infra
-version: 0.3.0
+version: 0.4.0
 owner: Ali
 kind: infrastructure
 features: [compose-dev-stack, mosquitto-dynsec, timescaledb-tsl, node-red-internal]

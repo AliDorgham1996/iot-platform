@@ -1,5 +1,8 @@
 # Changelog: infra
 
+## 0.4.0 (unreleased)
+- Compose passes `IOTP_SIM_DOOR_MEAN_S` to the simulator (door contact, digital input).
+
 ## 0.3.0 (unreleased)
 - Migration 0002: `iotp.device_state` and `iotp.commands` under RLS, role `iotp_command`, `iotp.expire_commands()`.
 - Compose: command service on 127.0.0.1:8091; the dashboard gets the command token.
