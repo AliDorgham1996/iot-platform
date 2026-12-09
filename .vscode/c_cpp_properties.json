@@ -1,0 +1,34 @@
+{
+  // C/C++ IntelliSense for firmware/ when the repo root is open in VS Code. Machine-independent:
+  // no drive letters or user names. Best results: run "pio run -t compiledb" once in firmware/
+  // (writes firmware/compile_commands.json, git-ignored) so the editor sees the exact ESP-IDF
+  // include paths and defines of the build. Until then the includePath below is the fallback.
+  // See docs/runbooks/firmware-esp32.md, step 3.
+  "version": 4,
+  "configurations": [
+    {
+      "name": "ESP32 firmware (PlatformIO)",
+      "compileCommands": "${workspaceFolder}/firmware/compile_commands.json",
+      "includePath": [
+        "${workspaceFolder}/firmware/common/include",
+        "${workspaceFolder}/firmware/common/third_party/jsmn",
+        "${workspaceFolder}/firmware/ports/esp32/include",
+        "${workspaceFolder}/firmware/.pio/build/esp32/config",
+        "${userHome}/.platformio/packages/framework-espidf/components/**",
+        "${workspaceFolder}/firmware/managed_components/**"
+      ],
+      "defines": ["ESP_PLATFORM", "IDF_VER=\"v6.1.1\""],
+      "cStandard": "gnu17",
+      "browse": { "limitSymbolsToIncludedHeaders": true }
+    },
+    {
+      "name": "Firmware host tests (gcc/clang)",
+      "includePath": [
+        "${workspaceFolder}/firmware/common/include",
+        "${workspaceFolder}/firmware/common/third_party/jsmn",
+        "${workspaceFolder}/firmware/tests/unit"
+      ],
+      "cStandard": "c11"
+    }
+  ]
+}

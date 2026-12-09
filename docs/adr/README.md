@@ -17,3 +17,4 @@ Status is one of `Proposed`, `Accepted`, `Superseded by ADR-NNNN`. Never edit an
 | [0010](0010-interim-demo-dashboard.md) | Interim demo dashboard | Accepted |
 | [0011](0011-device-commands-and-desired-state.md) | Device commands and desired state | Accepted |
 | [0012](0012-device-type-channels.md) | Device types declare their channels | Accepted |
+| [0013](0013-esp32-firmware-structure.md) | ESP32 firmware structure and configuration | Accepted |

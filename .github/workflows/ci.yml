@@ -51,6 +51,27 @@ jobs:
         if: runner.os == 'Linux'
         run: node tools/trace.mjs --check
 
+  firmware:
+    # [test REQ-FW-002] [test REQ-FW-006]
+    name: firmware (host tests, static analysis, ESP32 build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile && pnpm --filter @iotp/contracts run build
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cppcheck clang-tidy
+      - run: make -C firmware test
+      - run: make -C firmware lint
+      - name: ESP32 build (PlatformIO, example site settings)
+        run: |
+          pipx install platformio==6.2.0
+          cp firmware/ports/esp32/include/site_config.example.h firmware/ports/esp32/include/site_config.h
+          cd firmware && pio run -e esp32
+
   integration:
     name: compose integration (linux)
     needs: build-test

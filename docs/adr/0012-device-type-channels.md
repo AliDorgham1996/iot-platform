@@ -1,6 +1,6 @@
 # ADR-0012: Device types declare their channels
 
-- Status: Accepted (implemented in `device-types/` for the demo type; per-device types come with the registry)
+- Status: Accepted (implemented in `device-types/`; each device names its type in `iotp.devices.device_type`, migration 0004)
 - Date: 2026-12-08
 - Requirements: REQ-SIM-008, REQ-DASH-007, REQ-DT-001..003, REQ-CMD-010..011, REQ-SIM-009, REQ-DASH-008, REQ-DB-008
 
@@ -41,16 +41,15 @@ interim setting, `IOTP_DASH_DIGITAL_INPUTS`).
   schema (`urn:iotp:device-type:v0`) and one file per type in `types/`. It is not part of the
   frozen device contract: it changes the meaning of channels, not the wire format. The command
   service and the simulator check every output value against it (type, range, step); the
-  dashboard draws the slider from it. Until the registry stores a type per device, every device
-  uses `sim-th-node`.
+  dashboard draws the slider from it. Each device row names its type (`iotp.devices.device_type`, default `sim-th-node`).
 - **Desired values per channel** in `iotp.desired_outputs` (migration 0003), replacing the
   relay-only `iotp.device_state`.
 
 ## Consequences
 Digital inputs and the 0 to 10 V analogue output work without a contract change. A new output on
 this device type is a line in `types/sim-th-node.json` plus device firmware; no service code
-changes. Still to do: a type per device in the registry (project pack import, Phase 4), and moving
-the dashboard's interim `IOTP_DASH_DIGITAL_INPUTS` list to the declaration.
+changes. Done since: a type per device in the registry (`device_type`, set by the dev seed; project pack
+import sets it in Phase 4), and the dashboard draws every card from the declaration.
 
 ## Revisit when
 A device needs a channel that is not a single number, boolean or short string (for example a

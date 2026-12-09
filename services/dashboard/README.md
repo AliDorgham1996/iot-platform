@@ -1,12 +1,12 @@
 # dashboard (interim)
 
-A small web page with live temperature and humidity, the door contact, a relay on/off switch and a 0 to 10 V setpoint slider: http://localhost:8090.
+A small web page that draws each device from its device type: live analogue inputs, digital inputs, on/off switches and sliders for its outputs (simulator: door, relay, 0 to 10 V setpoint; ESP32: motion, LED, LED brightness): http://localhost:8090.
 Temporary by design ([ADR-0010](../../docs/adr/0010-interim-demo-dashboard.md)); the real dashboard is `apps/web` in Phase 3.
 
 - `/` page (ECharts, served locally), `/api/devices`, `/api/history?device=th-001&minutes=60`,
   `/api/live?device=th-001` (Server-Sent Events), `/healthz`.
 - Reads as `iotp_reader` with row-level security for one org (`IOTP_DASH_ORG_ID`, default `demo-org`).
-- `/api/inputs?device=…`: digital inputs (`IOTP_DASH_DIGITAL_INPUTS`, default `door_open`), current
+- `/api/devices` lists each device with its type's channels; `/api/inputs?device=…`: the type's digital inputs, current
   state and the last 20 changes, found with a LAG window over the stored booleans.
 - `POST /api/output?device=…&channel=setpoint` `{"value": 6.5}`: forwarded to the command service,
   which checks it against the device type.

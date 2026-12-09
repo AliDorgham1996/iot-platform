@@ -1,0 +1,10 @@
+# cppcheck suppressions for common/ (MISRA addon). Every entry needs a matching row in
+# deviations.md. Third-party code (common/third_party/) is not analysed.
+missingIncludeSystem
+# D-004: bounded snprintf for number formatting only
+misra-c2012-21.6:common/src/iso_time.c
+misra-c2012-21.6:common/src/json_writer.c
+# D-005: configuration macros read by the third-party jsmn header
+misra-c2012-2.5:common/src/cmd_codec.c
+# D-006: public API of common/ is called from ports/ and tests/, outside the analysed set
+misra-c2012-8.7:common/src/*

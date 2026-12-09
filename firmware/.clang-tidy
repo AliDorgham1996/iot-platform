@@ -1,0 +1,12 @@
+# CERT C and bug-prone checks for common/ (CLAUDE.md 6.5). MISRA C:2023 runs via cppcheck's addon.
+Checks: >
+  -*,
+  cert-*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  clang-analyzer-*,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
+  misc-redundant-expression,
+  readability-misleading-indentation
+WarningsAsErrors: '*'
+HeaderFilterRegex: 'common/include/.*'

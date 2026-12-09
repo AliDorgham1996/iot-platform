@@ -2,5 +2,8 @@
   // Use the TypeScript version pinned in package.json, not the one bundled with VS Code.
   "typescript.tsdk": "node_modules/typescript/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
-  "eslint.useFlatConfig": true
+  "eslint.useFlatConfig": true,
+  // Firmware: PlatformIO drives ESP-IDF's CMake. Keep CMake Tools from configuring the repo.
+  "cmake.configureOnOpen": false,
+  "files.associations": { "*.h": "c" }
 }

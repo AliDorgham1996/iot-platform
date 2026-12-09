@@ -1,5 +1,5 @@
 name: command
-version: 0.2.0
+version: 0.3.0
 owner: Ali
 kind: service
 features: [declared-outputs, analog-output-range-check, explicit-on-off, command-expiry, ack-tracking, desired-state, reconnect-catch-up, org-bound-api-token]

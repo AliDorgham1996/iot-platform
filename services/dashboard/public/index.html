@@ -25,31 +25,8 @@
     </div>
   </header>
   <main>
-    <section class="cards">
-      <div class="card"><div class="label">Temperature</div><div class="value" id="temperature">–</div><div class="unit">°C</div></div>
-      <div class="card"><div class="label">Humidity</div><div class="value" id="humidity">–</div><div class="unit">%RH</div></div>
-      <div class="card"><div class="label">Last reading</div><div class="value small" id="last">–</div></div>
-      <div class="card"><div class="label">Door <span class="muted">(digital input)</span></div><div class="value" id="door">–</div><div class="unit" id="door-since"></div></div>
-      <div class="card relay">
-        <div class="label">Relay <span id="online" class="pill">–</span></div>
-        <div class="relay-row">
-          <button id="relay-on" type="button">Turn on</button>
-          <button id="relay-off" type="button">Turn off</button>
-        </div>
-        <div class="relay-state">Wanted: <b id="desired">–</b> · Device reports: <b id="reported">–</b></div>
-        <div id="sync" class="unit"></div>
-      </div>
-      <div class="card output">
-        <div class="label" id="setpoint-title">Setpoint <span class="muted">(analogue output)</span></div>
-        <div class="relay-row">
-          <input id="setpoint-slider" type="range" min="0" max="10" step="0.1" value="0" aria-label="Setpoint">
-          <b id="setpoint-pick" class="pick">0.0 V</b>
-          <button id="setpoint-set" type="button">Set</button>
-        </div>
-        <div class="relay-state">Wanted: <b id="setpoint-desired">–</b> · Device reports: <b id="setpoint-reported">–</b></div>
-        <div id="setpoint-sync" class="unit"></div>
-      </div>
-    </section>
+    <!-- Cards are drawn from the selected device's device type (app.js, ADR-0012). -->
+    <section class="cards" id="cards"></section>
     <section class="history">
       <h2>Digital input changes <span class="muted">(last 24 h)</span></h2>
       <table>

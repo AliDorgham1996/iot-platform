@@ -35,12 +35,14 @@ build: ## Build every TypeScript package
 
 test: build ## Unit tests for every component (and repo tools)
 	pnpm run test
+	$(MAKE) -C firmware test
 
 test-integration: build ## End-to-end checks against the running stack (needs make up)
 	pnpm --filter @iotp/e2e run test:e2e
 
-lint: build ## ESLint + type checks
+lint: build ## ESLint + type checks (+ firmware static analysis)
 	pnpm run lint
+	$(MAKE) -C firmware lint
 
 report: build ## Unit tests with coverage into <component>/reports/
 	pnpm -r --filter ./contracts --filter ./device-types --filter "./services/*" exec vitest run tests/unit --coverage.enabled --coverage.reporter=text-summary --coverage.reporter=html --coverage.reportsDirectory=reports/coverage
@@ -60,4 +62,4 @@ secrets: ## Scan the working tree and history for secrets (gitleaks)
 	docker run --rm -v "$(CURDIR):/repo:ro" $(GITLEAKS_IMAGE) git /repo --redact --no-banner
 
 clean: ## Remove build output and reports (not Docker volumes)
-	rm -rf contracts/dist device-types/dist services/*/dist reports */reports services/*/reports
+	rm -rf firmware/reports firmware/.pio contracts/dist device-types/dist services/*/dist reports */reports services/*/reports

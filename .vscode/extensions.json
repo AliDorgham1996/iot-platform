@@ -1,0 +1,6 @@
+{
+  // Firmware: PlatformIO builds and flashes; C/C++ gives IntelliSense. CMake Tools is not needed
+  // (PlatformIO drives ESP-IDF's CMake itself) and its prompts point at the wrong folder.
+  "recommendations": ["platformio.platformio-ide", "ms-vscode.cpptools", "dbaeumer.vscode-eslint"],
+  "unwantedRecommendations": ["ms-vscode.cmake-tools"]
+}

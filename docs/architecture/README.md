@@ -28,3 +28,9 @@ the interim dashboard is then replaced. Shadow topics arrive with contracts 1.1.
 device in the registry comes with project-pack import (ADR-0012).
 
 Topic tree and payloads: [`contracts/`](../../contracts/README.md). Decisions: [`adr/`](../adr/README.md).
+
+## Real device (ESP32)
+
+The firmware in `firmware/` speaks contract v1 like the simulator and is one more device to the
+platform (`esp-001`, type `esp32-demo-node`). Its channel table is generated from the device
+type, so the board and the services read one declaration (ADR-0013).

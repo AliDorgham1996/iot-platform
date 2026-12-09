@@ -1,9 +1,10 @@
 // Device-type catalogue (ADR-0012): which channels a device type has, and the rules for setting
 // an output. Generic code (command service, simulator, dashboard) reads this instead of hard-coding.
-// [impl REQ-DT-001] [impl REQ-DT-002] [impl REQ-DT-003]
+// [impl REQ-DT-001] [impl REQ-DT-002] [impl REQ-DT-003] [impl REQ-DT-004]
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import schema from './device-type.schema.json' with { type: 'json' };
 import simThNode from '../types/sim-th-node.json' with { type: 'json' };
+import esp32DemoNode from '../types/esp32-demo-node.json' with { type: 'json' };
 
 export type ChannelKind = 'analog_in' | 'analog_out' | 'digital_in' | 'digital_out';
 
@@ -15,6 +16,8 @@ export interface Channel {
   min?: number;
   max?: number;
   step?: number;
+  /** Analogue outputs only: value after a device boot (REQ-DT-005). */
+  default?: number;
   labels?: { true: string; false: string };
   command?: string;
   param?: string;
@@ -48,6 +51,12 @@ export function checkDeviceType(input: unknown): DeviceType {
     if (c.kind.startsWith('digital') && (c.min !== undefined || c.max !== undefined || c.step !== undefined)) {
       throw new Error(`device type ${input.name}: digital channel ${c.name} cannot have min/max/step`);
     }
+    if (c.default !== undefined) {
+      if (c.kind !== 'analog_out') throw new Error(`device type ${input.name}: only analogue outputs may have a default (${c.name})`);
+      // [impl REQ-DT-005]
+      const check = checkOutputValue(c as OutputChannel, c.default);
+      if (!check.ok) throw new Error(`device type ${input.name}: default of ${c.name} is ${check.reason}`);
+    }
     if (c.command) {
       if (commands.has(c.command)) throw new Error(`device type ${input.name}: command ${c.command} used twice`);
       commands.add(c.command);
@@ -56,7 +65,9 @@ export function checkDeviceType(input: unknown): DeviceType {
   return input;
 }
 
-const CATALOGUE = new Map<string, DeviceType>([[simThNode.name, checkDeviceType(simThNode)]]);
+const CATALOGUE = new Map<string, DeviceType>(
+  [simThNode, esp32DemoNode].map((t) => [t.name, checkDeviceType(t)] as const),
+);
 
 export function getDeviceType(name: string = DEFAULT_DEVICE_TYPE): DeviceType {
   const t = CATALOGUE.get(name);

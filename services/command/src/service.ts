@@ -1,10 +1,11 @@
 // Command flow: store the desired value and the command, publish it with MQTT 5 expiry, track acks,
 // time out unanswered commands, and re-send desired values when a device comes back online.
 // Which outputs exist, and which values are allowed, comes from the device type (ADR-0012).
-// [impl REQ-CMD-001] [impl REQ-CMD-002] [impl REQ-CMD-003] [impl REQ-CMD-004] [impl REQ-CMD-007] [impl REQ-CMD-010] [impl REQ-CMD-011]
+// Each device uses its own type from the registry (iotp.devices.device_type).
+// [impl REQ-CMD-001] [impl REQ-CMD-002] [impl REQ-CMD-003] [impl REQ-CMD-004] [impl REQ-CMD-007] [impl REQ-CMD-010] [impl REQ-CMD-011] [impl REQ-CMD-012]
 import { randomUUID } from 'node:crypto';
 import { createValidators, deviceTopic } from '@iotp/contracts';
-import { checkOutputValue, findOutput, outputs, type DeviceType, type OutputChannel } from '@iotp/device-types';
+import { checkOutputValue, findOutput, getDeviceType, outputs, type Channel, type DeviceType, type OutputChannel } from '@iotp/device-types';
 import { buildCommand, decodeAck, HttpError, nextState, RELAY_CHANNEL } from './model.js';
 import type { CommandRepository, DeviceView, OutputValue } from './repository.js';
 
@@ -21,7 +22,7 @@ export interface Publisher {
   publish(topic: string, payload: string, options: PublishOptions): Promise<void>;
 }
 
-type Repo = Pick<CommandRepository, 'deviceExists' | 'create' | 'commandState' | 'setState' | 'desired' | 'view' | 'expire'>;
+type Repo = Pick<CommandRepository, 'deviceType' | 'create' | 'commandState' | 'setState' | 'desired' | 'view' | 'expire'>;
 type Logger = (level: 'info' | 'warn' | 'error', msg: string, fields?: Record<string, unknown>) => void;
 
 export interface SendResult {
@@ -34,6 +35,10 @@ export interface SendResult {
 
 export interface FullView extends DeviceView {
   online: boolean | null;
+  /** The device's type (name and title). */
+  deviceType: { name: string; title: string };
+  /** Every channel of the device type, inputs included, so a UI can draw its cards. */
+  channels: Channel[];
   /** The device type's output declarations, so a UI can draw switches and sliders. */
   declared: OutputChannel[];
   /** Relay shortcut kept for the stage 4 dashboard and tests. */
@@ -50,19 +55,35 @@ export class CommandService {
     private readonly publisher: Publisher,
     private readonly ttlSeconds: number,
     private readonly log: Logger,
-    private readonly deviceType: DeviceType,
+    /** Looks up a device type by name; throws for an unknown name. */
+    private readonly typeByName: (name: string) => DeviceType = getDeviceType,
     private readonly now: () => Date = () => new Date(),
     private readonly newId: () => string = randomUUID,
   ) {}
 
+  /**
+   * The type of a registered device, or null if the device is unknown in this org. A device whose
+   * type is not in the catalogue gets no commands at all (fail safe), with a 409.
+   */
+  private async typeOf(orgId: string, deviceId: string): Promise<DeviceType | null> {
+    const name = await this.repo.deviceType(orgId, deviceId);
+    if (name === null) return null;
+    try {
+      return this.typeByName(name);
+    } catch {
+      throw new HttpError(409, 'unknown device type');
+    }
+  }
+
   /** Sets the desired value of one output and sends it. `reconcile` re-sends without changing desired. */
   async setOutput(orgId: string, deviceId: string, channelName: string, raw: unknown, source: 'user' | 'reconcile' = 'user'): Promise<SendResult> {
-    const channel = findOutput(this.deviceType, channelName);
+    const type = await this.typeOf(orgId, deviceId);
+    if (!type) throw new HttpError(404, 'device not found');
+    const channel = findOutput(type, channelName);
     if (!channel) throw new HttpError(404, 'unknown output channel');
     const check = checkOutputValue(channel, raw);
     if (!check.ok) throw new HttpError(400, check.reason);
     const value = check.value;
-    if (!(await this.repo.deviceExists(orgId, deviceId))) throw new HttpError(404, 'device not found');
     const createdAt = this.now();
     const expiresAt = new Date(createdAt.getTime() + this.ttlSeconds * 1000);
     const cmd = buildCommand(this.newId(), channel.command, { [channel.param]: value }, createdAt);
@@ -117,11 +138,12 @@ export class CommandService {
     if (!validators.status(msg)) return;
     this.online.set(`${orgId}/${deviceId}`, msg.online);
     if (!msg.online) return;
-    if (!(await this.repo.deviceExists(orgId, deviceId))) return;
+    const type = await this.typeOf(orgId, deviceId).catch(() => null);
+    if (!type) return;
     // Always re-send, even if a command is still open: with a clean session the broker did not
     // keep it for the device, so it may never arrive. Values are absolute, so a repeat is harmless.
     for (const d of await this.repo.desired(orgId, deviceId)) {
-      if (!findOutput(this.deviceType, d.channel)) continue; // channel no longer declared
+      if (!findOutput(type, d.channel)) continue; // not an output of this device's type
       await this.setOutput(orgId, deviceId, d.channel, d.value, 'reconcile').catch((err: Error) =>
         this.log('warn', 'catch-up skipped', { orgId, deviceId, channel: d.channel, error: err.message }),
       );
@@ -136,12 +158,15 @@ export class CommandService {
   }
 
   async view(orgId: string, deviceId: string): Promise<FullView> {
-    if (!(await this.repo.deviceExists(orgId, deviceId))) throw new HttpError(404, 'device not found');
-    const declared = outputs(this.deviceType);
+    const type = await this.typeOf(orgId, deviceId);
+    if (!type) throw new HttpError(404, 'device not found');
+    const declared = outputs(type);
     const v = await this.repo.view(orgId, deviceId, declared.map((c) => c.name));
     const relay = v.outputs.find((o) => o.channel === RELAY_CHANNEL);
     return {
       ...v,
+      deviceType: { name: type.name, title: type.title },
+      channels: type.channels,
       declared,
       online: this.online.get(`${orgId}/${deviceId}`) ?? null,
       desiredOn: typeof relay?.desired === 'boolean' ? relay.desired : null,

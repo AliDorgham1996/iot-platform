@@ -25,6 +25,7 @@
           "min": { "type": "number" },
           "max": { "type": "number" },
           "step": { "type": "number", "exclusiveMinimum": 0 },
+          "default": { "type": "number", "description": "Analogue outputs only: value after a device boot, inside the range. Only for an output that is harmless at that value (e.g. behind an off switch)." },
           "labels": {
             "type": "object",
             "additionalProperties": false,

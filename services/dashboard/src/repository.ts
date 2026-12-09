@@ -9,6 +9,12 @@ export interface Point {
   v: number;
 }
 
+export interface DeviceRow {
+  deviceId: string;
+  name: string;
+  deviceType: string;
+}
+
 export interface DigitalInputs {
   /** Latest value per input, with the time of its last change (within 24 h). */
   current: Array<{ metric: string; value: boolean; at: string; since: string | null }>;
@@ -38,10 +44,13 @@ export class ReadRepository {
     }
   }
 
-  devices(): Promise<Array<{ deviceId: string; name: string }>> {
+  /** Registered devices of the org with their device type name (ADR-0012). [impl REQ-DASH-009] */
+  devices(): Promise<DeviceRow[]> {
     return this.inOrg(async (c) => {
-      const r = await c.query<{ device_id: string; name: string }>('SELECT device_id, name FROM iotp.devices ORDER BY device_id');
-      return r.rows.map((x) => ({ deviceId: x.device_id, name: x.name }));
+      const r = await c.query<{ device_id: string; name: string; device_type: string }>(
+        'SELECT device_id, name, device_type FROM iotp.devices ORDER BY device_id',
+      );
+      return r.rows.map((x) => ({ deviceId: x.device_id, name: x.name, deviceType: x.device_type }));
     });
   }
 

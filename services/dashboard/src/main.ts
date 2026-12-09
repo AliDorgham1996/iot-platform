@@ -16,9 +16,6 @@ if (!SLUG_PATTERN.test(orgId)) throw new Error('IOTP_DASH_ORG_ID must be a slug'
 const port = Number(env.IOTP_DASH_PORT ?? '8090');
 // On/off goes through the command service; without a token the dashboard stays read-only.
 const commandToken = env.IOTP_DASH_COMMAND_TOKEN;
-// Boolean metrics shown as digital inputs. Later this list comes from the device type (ADR-0012).
-const digitalInputs = (env.IOTP_DASH_DIGITAL_INPUTS ?? 'door_open').split(',').map((s) => s.trim()).filter(Boolean);
-if (!digitalInputs.every((m) => /^[a-z][a-z0-9_]{0,31}$/.test(m))) throw new Error('IOTP_DASH_DIGITAL_INPUTS must be metric names');
 const commands = commandToken ? createCommandClient(env.IOTP_DASH_COMMAND_URL ?? 'http://localhost:8091', commandToken, orgId) : undefined;
 
 const pool = new pg.Pool({
@@ -38,7 +35,7 @@ const server = createDashboardServer(new ReadRepository(pool, orgId), {
   '/app.js': { path: pub('app.js'), type: 'text/javascript; charset=utf-8' },
   '/style.css': { path: pub('style.css'), type: 'text/css; charset=utf-8' },
   '/echarts.min.js': { path: require.resolve('echarts/dist/echarts.min.js'), type: 'text/javascript; charset=utf-8' },
-}, 1000, commands, digitalInputs);
+}, 1000, commands);
 server.listen(port, '0.0.0.0', () => console.log(JSON.stringify({ level: 'info', component: 'dashboard', msg: 'listening', port, orgId, commands: Boolean(commands) })));
 
 function shutdown(): void {

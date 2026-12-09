@@ -1,5 +1,5 @@
 name: dashboard
-version: 0.4.0
+version: 0.5.0
 owner: Ali
 kind: app
 features: [live-chart, digital-inputs, history-time-bucket, server-sent-events, single-org, relay-switch, command-history, analog-output-slider, interim]

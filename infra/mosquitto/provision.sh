@@ -1,7 +1,7 @@
 #!/bin/sh
 # Creates the broker identities for local development (dynamic-security plugin).
 # Idempotent: safe to run on every `make up`; .env stays the source of truth for passwords.
-# [impl REQ-INFRA-003] [impl REQ-INFRA-005]
+# [impl REQ-INFRA-003] [impl REQ-INFRA-005] [impl REQ-INFRA-008]
 set -eu
 
 : "${MOSQUITTO_DYNSEC_PASSWORD:?missing}"
@@ -25,16 +25,24 @@ ensure() { out="$(ctrl "$@")"; case "$out" in ''|*'already exists'*|*'OK'*) ;; *
 ensure_client_role() { ctrl getClient "$1" | grep -q "Roles:.*\b$2 " || ensure addClientRole "$1" "$2" 1; }
 
 # Device identity: may publish only its own telemetry/status/ack and subscribe only to its own commands.
-ROLE="device-$ORG-$DEV"
-BASE="org/$ORG/dev/$DEV"
-ensure createRole "$ROLE"
-ensure addRoleACL "$ROLE" publishClientSend "$BASE/telemetry" allow 10
-ensure addRoleACL "$ROLE" publishClientSend "$BASE/status" allow 10
-ensure addRoleACL "$ROLE" publishClientSend "$BASE/cmd/ack" allow 10
-ensure addRoleACL "$ROLE" subscribeLiteral "$BASE/cmd" allow 10
-ensure createClient "$DEV" -p "$IOTP_SIM_MQTT_PASSWORD"
-ensure setClientPassword "$DEV" "$IOTP_SIM_MQTT_PASSWORD"
-ensure_client_role "$DEV" "$ROLE"
+device() {
+  role="device-$ORG-$1"
+  base="org/$ORG/dev/$1"
+  ensure createRole "$role"
+  ensure addRoleACL "$role" publishClientSend "$base/telemetry" allow 10
+  ensure addRoleACL "$role" publishClientSend "$base/status" allow 10
+  ensure addRoleACL "$role" publishClientSend "$base/cmd/ack" allow 10
+  ensure addRoleACL "$role" subscribeLiteral "$base/cmd" allow 10
+  ensure createClient "$1" -p "$2"
+  ensure setClientPassword "$1" "$2"
+  ensure_client_role "$1" "$role"
+}
+device "$DEV" "$IOTP_SIM_MQTT_PASSWORD"
+# The real ESP32 board (firmware/), when .env has its password. [impl REQ-INFRA-008]
+ESP="${IOTP_ESP_DEVICE_ID:-esp-001}"
+ESP_PW="${IOTP_ESP_MQTT_PASSWORD:-}"
+case "$ESP_PW" in CHANGE_ME*) echo "provision: IOTP_ESP_MQTT_PASSWORD is still CHANGE_ME" >&2; exit 1 ;; esac
+if [ -n "$ESP_PW" ]; then device "$ESP" "$ESP_PW"; fi
 
 # Development viewer (MQTTX): read-only on the device topic tree. Never deployed beyond a laptop.
 ensure createRole dev-viewer
@@ -65,4 +73,4 @@ ensure createClient svc-command -p "$IOTP_COMMAND_MQTT_PASSWORD"
 ensure setClientPassword svc-command "$IOTP_COMMAND_MQTT_PASSWORD"
 ensure_client_role svc-command svc-command
 
-echo "provision: broker identities ready (device '$DEV' in org '$ORG', 'dev-viewer', 'svc-ingest', 'svc-command')"
+echo "provision: broker identities ready (devices '$DEV'${ESP_PW:+ and '$ESP'} in org '$ORG', 'dev-viewer', 'svc-ingest', 'svc-command')"

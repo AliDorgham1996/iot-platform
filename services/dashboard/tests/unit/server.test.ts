@@ -10,7 +10,7 @@ writeFileSync(join(dir, 'index.html'), '<h1>hi</h1>');
 const calls: string[] = [];
 let sinceCalls = 0;
 const repo = {
-  devices: async () => [{ deviceId: 'th-001', name: 'Sim' }],
+  devices: async () => [{ deviceId: 'th-001', name: 'Sim', deviceType: 'sim-th-node' }],
   history: async (d: string, m: number, b: number) => (calls.push(`${d}/${m}/${b}`), [{ t: '2026-12-08T10:00:00.000Z', metric: 'temperature', v: 24 }]),
   since: async () => (++sinceCalls === 1 ? [{ t: '2026-12-08T10:00:05.000Z', metric: 'humidity', v: 55 }] : []),
 };

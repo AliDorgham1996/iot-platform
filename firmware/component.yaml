@@ -1,0 +1,21 @@
+name: firmware
+version: 0.1.0
+owner: Ali
+kind: firmware
+features: [contract-v1, mqtt5, last-will-status, command-ack, executed-id-ring, device-side-range-check, fail-safe-outputs, dht11, pir, led-pwm, seven-segment-local, generated-channel-table]
+provides:
+  - topic: org/{orgId}/dev/{deviceId}/telemetry
+  - topic: org/{orgId}/dev/{deviceId}/status
+  - topic: org/{orgId}/dev/{deviceId}/cmd/ack
+requires:
+  - contract: contracts/telemetry@^1
+  - contract: contracts/status@^1
+  - contract: contracts/command@^1
+  - contract: contracts/ack@^1
+  - device-type: device-types/types/esp32-demo-node.json
+  - service: mosquitto
+integration:
+  inputs: [mqtt: "org/{orgId}/dev/{deviceId}/cmd"]
+  outputs: [mqtt: "org/{orgId}/dev/{deviceId}/telemetry", mqtt: "org/{orgId}/dev/{deviceId}/status", mqtt: "org/{orgId}/dev/{deviceId}/cmd/ack"]
+targets: [esp32]
+toolchain: [platformio/espressif32@9.0.0 (ESP-IDF 6.1.1), espressif/mqtt 1.1.0]

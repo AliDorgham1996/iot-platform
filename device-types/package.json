@@ -1,6 +1,6 @@
 {
   "name": "@iotp/device-types",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Device-type catalogue: which channels (analog/digital, in/out) a device type has, with units and ranges (ADR-0012).",
   "type": "module",

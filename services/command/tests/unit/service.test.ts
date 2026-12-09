@@ -1,4 +1,3 @@
-import { getDeviceType } from '@iotp/device-types';
 import { describe, expect, it } from 'vitest';
 import type { CommandState } from '../../src/model.js';
 import type { NewCommand, OutputValue } from '../../src/repository.js';
@@ -7,8 +6,9 @@ import { CommandService, type PublishOptions } from '../../src/service.js';
 const ID = '3f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e0f';
 const NOW = new Date('2026-12-08T10:00:00Z');
 
-function setup(opts: { connected?: boolean; devices?: string[] } = {}) {
+function setup(opts: { connected?: boolean; devices?: string[]; types?: Record<string, string> } = {}) {
   const devices = new Set(opts.devices ?? ['demo-org/th-001']);
+  const types = opts.types ?? {};
   const created: NewCommand[] = [];
   const states = new Map<string, CommandState>();
   const reasons = new Map<string, string | null>();
@@ -16,7 +16,7 @@ function setup(opts: { connected?: boolean; devices?: string[] } = {}) {
   const published: Array<{ topic: string; payload: string; options: PublishOptions }> = [];
   let n = 0;
   const repo = {
-    deviceExists: async (o: string, d: string) => devices.has(`${o}/${d}`),
+    deviceType: async (o: string, d: string) => (devices.has(`${o}/${d}`) ? (types[`${o}/${d}`] ?? 'sim-th-node') : null),
     create: async (c: NewCommand) => {
       created.push(c);
       states.set(c.id, 'QUEUED');
@@ -42,7 +42,7 @@ function setup(opts: { connected?: boolean; devices?: string[] } = {}) {
     },
   };
   const ids = () => (n++ === 0 ? ID : `3f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e${String(n).padStart(2, '0')}`);
-  const svc = new CommandService(repo, publisher, 30, () => undefined, getDeviceType(), () => NOW, ids);
+  const svc = new CommandService(repo, publisher, 30, () => undefined, undefined, () => NOW, ids);
   return { svc, created, states, reasons, published, desired };
 }
 
@@ -135,5 +135,30 @@ describe('CommandService', () => {
     const v = await t.svc.view('demo-org', 'th-001');
     expect(v.declared.map((c) => c.name)).toEqual(['relay_on', 'setpoint']);
     expect(v.outputs.find((o) => o.channel === 'setpoint')?.desired).toBe(5.5);
+  });
+
+  // [test REQ-CMD-012]
+  it('TST-CMD-017 each device uses its own device type: the ESP32 gets led.set and brightness.set, never relay.set', async () => {
+    const t = setup({ devices: ['demo-org/th-001', 'demo-org/esp-001', 'demo-org/odd-001'], types: { 'demo-org/esp-001': 'esp32-demo-node', 'demo-org/odd-001': 'no-such-type' } });
+    await t.svc.setOutput('demo-org', 'esp-001', 'led_on', true);
+    await t.svc.setOutput('demo-org', 'esp-001', 'led_brightness', 40);
+    expect(t.published.map((p) => JSON.parse(p.payload) as { name: string; params: unknown })).toMatchObject([
+      { name: 'led.set', params: { on: true } },
+      { name: 'brightness.set', params: { value: 40 } },
+    ]);
+    await expect(t.svc.setOutput('demo-org', 'esp-001', 'relay_on', true)).rejects.toMatchObject({ status: 404, code: 'unknown output channel' });
+    await expect(t.svc.setOutput('demo-org', 'esp-001', 'led_brightness', 101)).rejects.toMatchObject({ status: 400, code: 'out_of_range' });
+    await expect(t.svc.setOutput('demo-org', 'odd-001', 'led_on', true)).rejects.toMatchObject({ status: 409, code: 'unknown device type' });
+    const v = await t.svc.view('demo-org', 'esp-001');
+    expect(v.deviceType).toEqual({ name: 'esp32-demo-node', title: 'ESP32 demo node' });
+    expect(v.channels.map((c) => c.name)).toEqual(['temperature', 'humidity', 'motion', 'led_on', 'led_brightness']);
+    expect(v.declared.map((c) => c.name)).toEqual(['led_on', 'led_brightness']);
+    expect((await t.svc.view('demo-org', 'th-001')).declared.map((c) => c.name)).toEqual(['relay_on', 'setpoint']);
+    // Catch-up for the ESP32 skips desired values of channels its type does not have.
+    t.desired.set('relay_on', true);
+    const before = t.published.length;
+    await t.svc.onStatus('demo-org', 'esp-001', status(true));
+    expect(t.published.slice(before).map((p) => (JSON.parse(p.payload) as { name: string }).name).sort()).toEqual(['brightness.set', 'led.set']);
+    expect(t.created).toHaveLength(4);
   });
 });
