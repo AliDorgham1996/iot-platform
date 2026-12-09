@@ -24,14 +24,27 @@ For Ali's ESP32 DevKit (ESP32-WROOM-32, micro-USB). Flash natively on Windows wi
 
 Pins are all in `ports/esp32/include/board_pins.h`; task timing in `rtos_config.h`.
 
-## 2. Open the firmware project in VS Code
+## 2. Open the firmware in VS Code
 
-1. VS Code → PlatformIO icon (ant head) on the left → **PIO Home** → **Open Project** →
-   choose `D:\IOT_Dashboard\firmware` (the folder that holds `platformio.ini`).
-2. If the **CMake Tools** extension asks to configure the project, choose "Not now" / "Never".
-   PlatformIO builds the ESP-IDF project itself. (CMake Tools may have written
-   `"cmake.sourceDirectory"` into `.vscode/settings.json`; undo it with
-   `git checkout -- .vscode/settings.json`.)
+Two ways; both work.
+
+- **A. Only the firmware (simplest for firmware work):** PlatformIO icon (ant head) on the left
+  → **PIO Home** → **Open Project** → choose `D:\IOT_Dashboard\firmware` (the folder with
+  `platformio.ini`). PlatformIO then sets up IntelliSense by itself after the first build.
+- **B. The whole repo** (`D:\IOT_Dashboard`): the repo's `.vscode/c_cpp_properties.json` points
+  the C/C++ extension at the firmware's include folders and at ESP-IDF in
+  `%USERPROFILE%\.platformio`. In the bottom-right status bar pick the C/C++ configuration
+  **"ESP32 firmware (PlatformIO)"**. After the first build (step 3) also run
+  `pio run -t compiledb` once in `firmware\`; then IntelliSense uses the exact include paths and
+  defines of the build, and red squiggles under `esp_log.h`, `freertos/FreeRTOS.h`, `nvs.h`
+  and so on go away. Before the first build ESP-IDF is not downloaded yet, so those includes
+  are red: that is the editor, not a build error.
+
+Recommended extensions (VS Code offers them from `.vscode/extensions.json`): PlatformIO IDE,
+C/C++. **CMake Tools is not needed**; if it asks to configure, choose "Never". If it already
+wrote `"cmake.sourceDirectory"` into `.vscode/settings.json`, discard that local change:
+`git checkout -- .vscode/settings.json` (it is safe; the setting only pointed CMake Tools at the
+firmware folder).
 
 ## 3. Build
 
@@ -41,6 +54,12 @@ In VS Code: PlatformIO toolbar at the bottom → **✓ Build**. Or open a Platfo
 ```powershell
 cd D:\IOT_Dashboard\firmware
 pio run
+```
+
+Then, once, for editor IntelliSense (writes `firmware\compile_commands.json`, git-ignored):
+
+```powershell
+pio run -t compiledb
 ```
 
 The **first** build downloads the pinned espressif32 9.0.0 platform, ESP-IDF 6.1.1, the Xtensa

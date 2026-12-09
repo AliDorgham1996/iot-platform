@@ -7,7 +7,7 @@ SAN := -fsanitize=address,undefined
 COMMON_SRC := $(wildcard common/src/*.c)
 NODE ?= node
 
-.PHONY: gen gen-check test contract lint build flash monitor report clean
+.PHONY: gen gen-check test contract lint build compiledb flash monitor report clean
 
 gen: ## Regenerate common/include/device_type_cfg.h from the device type
 	cd .. && $(NODE) firmware/tools/gen-device-type.mjs
@@ -33,6 +33,9 @@ lint: ## Static analysis: clang-tidy (CERT/bugprone) and cppcheck (MISRA addon) 
 
 build: gen-check ## Build for the ESP32 (needs PlatformIO and ports/esp32/include/site_config.h)
 	pio run -e esp32
+
+compiledb: ## compile_commands.json for editor IntelliSense (git-ignored)
+	pio run -e esp32 -t compiledb
 
 flash: ## Build and flash over USB (Windows: run in the PlatformIO terminal)
 	pio run -e esp32 -t upload
