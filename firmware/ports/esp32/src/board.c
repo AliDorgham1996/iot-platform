@@ -10,6 +10,7 @@
 #include "dht11.h"
 #include "driver/gpio.h"
 #include "driver/ledc.h"
+#include "led_pwm.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 
@@ -35,15 +36,14 @@ _Static_assert((BOARD_PIN_LED != BOARD_PIN_DISP_A) && (BOARD_PIN_LED != BOARD_PI
 #define DHT11_MIN_INTERVAL_US 1000000LL
 
 static bool s_led_on = false;
-static double s_brightness = 0.0;
+static double s_brightness = 100.0;   /* the app applies the boot value at once */
 static int s_last_motion = -1;
 static int64_t s_last_dht_us = -DHT11_MIN_INTERVAL_US;
 
 static void led_update(void)
 {
-  /* "On" means full brightness; otherwise the brightness value dims the LED (0 = off). */
-  const double percent = s_led_on ? 100.0 : s_brightness;
-  const uint32_t duty = (uint32_t)lround((percent / 100.0) * (double)LED_DUTY_MAX);
+  /* led_on switches, led_brightness sets the level (gamma-corrected). */
+  const uint32_t duty = led_pwm_duty(s_led_on, s_brightness, LED_DUTY_MAX);
   (void)ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, duty);
   (void)ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
 }

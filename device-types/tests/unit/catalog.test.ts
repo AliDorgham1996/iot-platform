@@ -56,4 +56,15 @@ describe('device-type catalogue', () => {
     expect(checkOutputValue(b, 101)).toEqual({ ok: false, reason: 'out_of_range' });
     expect(getDeviceType().name).toBe('sim-th-node'); // default unchanged
   });
+
+  // [test REQ-DT-005]
+  it('TST-DT-005 only an analogue output may declare a boot default, inside its range and on its step', () => {
+    const out = { name: 'o', kind: 'analog_out', title: 'O', min: 0, max: 100, step: 1, command: 'o.set', param: 'value' };
+    const t = (c: object) => ({ name: 'x-type', title: 'X', channels: [c] });
+    expect(checkDeviceType(t({ ...out, default: 100 })).channels[0]?.default).toBe(100);
+    expect(() => checkDeviceType(t({ ...out, default: 101 }))).toThrow(/out_of_range/);
+    expect(() => checkDeviceType(t({ ...out, default: 2.5 }))).toThrow(/off_step/);
+    expect(() => checkDeviceType(t({ name: 'a', kind: 'analog_in', title: 'A', min: 0, max: 5, default: 1 }))).toThrow(/only analogue outputs/);
+    expect(findOutput(getDeviceType('esp32-demo-node'), 'led_brightness')?.default).toBe(100);
+  });
 });

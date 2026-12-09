@@ -16,6 +16,8 @@ export interface Channel {
   min?: number;
   max?: number;
   step?: number;
+  /** Analogue outputs only: value after a device boot (REQ-DT-005). */
+  default?: number;
   labels?: { true: string; false: string };
   command?: string;
   param?: string;
@@ -48,6 +50,12 @@ export function checkDeviceType(input: unknown): DeviceType {
     if (c.min !== undefined && c.max !== undefined && !(c.min < c.max)) throw new Error(`device type ${input.name}: channel ${c.name} needs min < max`);
     if (c.kind.startsWith('digital') && (c.min !== undefined || c.max !== undefined || c.step !== undefined)) {
       throw new Error(`device type ${input.name}: digital channel ${c.name} cannot have min/max/step`);
+    }
+    if (c.default !== undefined) {
+      if (c.kind !== 'analog_out') throw new Error(`device type ${input.name}: only analogue outputs may have a default (${c.name})`);
+      // [impl REQ-DT-005]
+      const check = checkOutputValue(c as OutputChannel, c.default);
+      if (!check.ok) throw new Error(`device type ${input.name}: default of ${c.name} is ${check.reason}`);
     }
     if (c.command) {
       if (commands.has(c.command)) throw new Error(`device type ${input.name}: command ${c.command} used twice`);

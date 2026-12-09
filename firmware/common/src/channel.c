@@ -77,7 +77,13 @@ channel_value_t channel_safe_default(const channel_def_t *ch)
     v.is_bool = true;
     v.b = false;
   } else {
-    v.num = ch->has_range ? ch->min : 0.0;
+    if (ch->has_default) {
+      v.num = ch->def;
+    } else if (ch->has_range) {
+      v.num = ch->min;
+    } else {
+      v.num = 0.0;
+    }
   }
   return v;
 }

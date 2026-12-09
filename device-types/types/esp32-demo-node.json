@@ -6,6 +6,6 @@
     { "name": "humidity", "kind": "analog_in", "title": "Humidity", "unit": "%RH", "min": 20, "max": 90 },
     { "name": "motion", "kind": "digital_in", "title": "Motion", "labels": { "true": "Motion", "false": "No motion" } },
     { "name": "led_on", "kind": "digital_out", "title": "LED", "command": "led.set", "param": "on", "labels": { "true": "On", "false": "Off" } },
-    { "name": "led_brightness", "kind": "analog_out", "title": "LED brightness", "unit": "%", "min": 0, "max": 100, "step": 1, "command": "brightness.set", "param": "value" }
+    { "name": "led_brightness", "kind": "analog_out", "title": "LED brightness", "unit": "%", "min": 0, "max": 100, "step": 1, "default": 100, "command": "brightness.set", "param": "value" }
   ]
 }

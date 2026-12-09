@@ -36,7 +36,7 @@ static const channel_def_t DEVICE_TYPE_CHANNELS[DEVICE_TYPE_CHANNEL_COUNT] = {
 `;
 for (const c of type.channels) {
   const hasRange = c.min !== undefined && c.max !== undefined;
-  h += `  { ${str(c.name)}, ${KIND[c.kind]}, ${hasRange ? 'true' : 'false'}, ${num(c.min)}, ${num(c.max)}, ${num(c.step)}, ${str(c.command)}, ${str(c.param)} },\n`;
+  h += `  { ${str(c.name)}, ${KIND[c.kind]}, ${hasRange ? 'true' : 'false'}, ${num(c.min)}, ${num(c.max)}, ${num(c.step)}, ${c.default !== undefined ? 'true' : 'false'}, ${num(c.default)}, ${str(c.command)}, ${str(c.param)} },\n`;
 }
 h += `};
 

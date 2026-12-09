@@ -11,6 +11,7 @@
 #include "device_type_cfg.h"
 #include "iso_time.h"
 #include "json_writer.h"
+#include "led_pwm.h"
 #include "seg7.h"
 
 int g_failures = 0;
@@ -82,11 +83,12 @@ static void tst_fw_002_safe_defaults_on_boot(void)
 {
   device_app_t app;
   fake_port_t port = { 0 };
-  (void)puts("TST-FW-002 outputs start off / at min after boot and are applied");
+  (void)puts("TST-FW-002 outputs start off / at min (or a declared harmless default) after boot and are applied");
   CHECK(device_app_init(&app, DEVICE_TYPE_CHANNELS, DEVICE_TYPE_CHANNEL_COUNT, 7U, "0.1.0", fake_apply, &port));
   CHECK(port.calls == 2);
   CHECK(device_app_output(&app, CH_IDX_LED_ON)->is_bool && !device_app_output(&app, CH_IDX_LED_ON)->b);
-  CHECK(device_app_output(&app, CH_IDX_LED_BRIGHTNESS)->num == 0.0);
+  /* Brightness starts at its declared default (100 %), harmless because led_on starts off. */
+  CHECK(device_app_output(&app, CH_IDX_LED_BRIGHTNESS)->num == 100.0);
   CHECK(!device_app_init(&app, DEVICE_TYPE_CHANNELS, 0U, 7U, "0.1.0", fake_apply, &port));
 }
 
@@ -150,7 +152,7 @@ static void tst_fw_004_range_step_and_type_checks(void)
   (void)cmd(&app, "a0000000-0000-4000-8000-000000000009", "led.set", "{\"on\":null}", NOW_MS, ack, sizeof(ack), NULL);
   CHECK_CONTAINS(ack, "invalid_command");
   CHECK(port.calls == 0);
-  CHECK(device_app_output(&app, CH_IDX_LED_BRIGHTNESS)->num == 0.0);
+  CHECK(device_app_output(&app, CH_IDX_LED_BRIGHTNESS)->num == 100.0);
 }
 
 /* [test REQ-FW-005] */
@@ -249,14 +251,14 @@ static void tst_fw_007_telemetry_and_status_payloads(void)
   size_t n = device_app_telemetry(&app, inputs, NOW_MS, true, buf, sizeof(buf));
   CHECK(n > 0U);
   CHECK_STR(buf, "{\"v\":1,\"ts\":\"2026-12-09T12:00:00.000Z\",\"seq\":0,\"boot\":3,\"fw\":\"0.1.0\",\"metrics\":"
-                 "{\"temperature\":23,\"humidity\":41,\"motion\":true,\"led_on\":false,\"led_brightness\":0}}");
+                 "{\"temperature\":23,\"humidity\":41,\"motion\":true,\"led_on\":false,\"led_brightness\":100}}");
   write_fixture("telemetry", buf);
 
   /* DHT11 read failed: temperature and humidity are left out, seq goes on. No clock: no ts. */
   inputs[CH_IDX_TEMPERATURE].valid = false;
   inputs[CH_IDX_HUMIDITY].num = NAN;
   n = device_app_telemetry(&app, inputs, NOW_MS, false, buf, sizeof(buf));
-  CHECK_STR(buf, "{\"v\":1,\"seq\":1,\"boot\":3,\"fw\":\"0.1.0\",\"metrics\":{\"motion\":true,\"led_on\":false,\"led_brightness\":0}}");
+  CHECK_STR(buf, "{\"v\":1,\"seq\":1,\"boot\":3,\"fw\":\"0.1.0\",\"metrics\":{\"motion\":true,\"led_on\":false,\"led_brightness\":100}}");
   write_fixture("telemetry-no-clock", buf);
 
   /* Too small a buffer: nothing is written past it and seq does not move. */
@@ -307,6 +309,22 @@ static void tst_fw_008_seven_segment_view(void)
   CHECK((f.digit[0].bcd == 9U) && (f.digit[1].bcd == 9U));
 }
 
+/* [test REQ-FW-008] [test REQ-DT-005] */
+static void tst_fw_009_led_duty(void)
+{
+  (void)puts("TST-FW-009 LED duty: off is 0 at any brightness; on follows brightness with gamma 2.2");
+  CHECK(led_pwm_duty(false, 100.0, 1023U) == 0U);
+  CHECK(led_pwm_duty(true, 100.0, 1023U) == 1023U);
+  CHECK(led_pwm_duty(true, 0.0, 1023U) == 0U);
+  CHECK(led_pwm_duty(true, 50.0, 1023U) == 223U);   /* 0.5^2.2 * 1023 */
+  CHECK(led_pwm_duty(true, 10.0, 1023U) == 6U);
+  CHECK(led_pwm_duty(true, 1.0, 1023U) == 1U);      /* never fully dark above 0 % */
+  CHECK(led_pwm_duty(true, 150.0, 1023U) == 1023U);
+  CHECK(led_pwm_duty(true, NAN, 1023U) == 0U);
+  CHECK(led_pwm_duty(true, -5.0, 1023U) == 0U);
+  CHECK(DEVICE_TYPE_CHANNELS[CH_IDX_LED_BRIGHTNESS].has_default && (DEVICE_TYPE_CHANNELS[CH_IDX_LED_BRIGHTNESS].def == 100.0));
+}
+
 int main(int argc, char **argv)
 {
   g_fixture_dir = (argc > 1) ? argv[1] : NULL;
@@ -318,6 +336,7 @@ int main(int argc, char **argv)
   tst_fw_006_time_format_and_parse();
   tst_fw_007_telemetry_and_status_payloads();
   tst_fw_008_seven_segment_view();
+  tst_fw_009_led_duty();
   (void)printf("firmware unit tests: %d checks, %d failed\n", g_checks, g_failures);
   return (g_failures == 0) ? 0 : 1;
 }

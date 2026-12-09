@@ -20,6 +20,8 @@ typedef struct {
   double min;
   double max;
   double step;         /* 0.0 = no step */
+  bool has_default;    /* analogue outputs: start at def instead of min (REQ-DT-005) */
+  double def;
   const char *command; /* outputs only, else NULL */
   const char *param;   /* outputs only, else NULL */
 } channel_def_t;

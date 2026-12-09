@@ -136,8 +136,9 @@ missing, Wi-Fi set to Public, or `IOTP_MQTT_BIND` still `127.0.0.1`.
   **Motion** card changes and each change appears in "Digital input changes".
 - **LED:** on the dashboard pick `esp-001`, press **Turn on** in the LED card. The blue LED on
   GPIO2 lights, the log shows `app: command ack: {... "SUCCEEDED" ...}`, and the card says
-  "Device matches what you asked for". The brightness slider dims it when the LED is turned off
-  (LED on = 100 %).
+  "Device matches what you asked for". **Turn on / Turn off** is the switch; the
+  **brightness** slider sets how bright it is while it is on (100 % after every boot). The
+  steps are gamma-corrected, so 50 % looks about half as bright; below about 10 % it is very dim.
 - **Display** (`BOARD_HAS_DISPLAY 1`): the temperature for 3 s, then the humidity for 3 s with the
   decimal point lit. If it looks wrong, see the comments next to `BOARD_DISP_*` in `board_pins.h`.
 

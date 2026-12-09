@@ -15,11 +15,11 @@
 #define CH_IDX_LED_BRIGHTNESS 4U
 
 static const channel_def_t DEVICE_TYPE_CHANNELS[DEVICE_TYPE_CHANNEL_COUNT] = {
-  { "temperature", CH_ANALOG_IN, true, 0.0, 50.0, 0.0, NULL, NULL },
-  { "humidity", CH_ANALOG_IN, true, 20.0, 90.0, 0.0, NULL, NULL },
-  { "motion", CH_DIGITAL_IN, false, 0.0, 0.0, 0.0, NULL, NULL },
-  { "led_on", CH_DIGITAL_OUT, false, 0.0, 0.0, 0.0, "led.set", "on" },
-  { "led_brightness", CH_ANALOG_OUT, true, 0.0, 100.0, 1.0, "brightness.set", "value" },
+  { "temperature", CH_ANALOG_IN, true, 0.0, 50.0, 0.0, false, 0.0, NULL, NULL },
+  { "humidity", CH_ANALOG_IN, true, 20.0, 90.0, 0.0, false, 0.0, NULL, NULL },
+  { "motion", CH_DIGITAL_IN, false, 0.0, 0.0, 0.0, false, 0.0, NULL, NULL },
+  { "led_on", CH_DIGITAL_OUT, false, 0.0, 0.0, 0.0, false, 0.0, "led.set", "on" },
+  { "led_brightness", CH_ANALOG_OUT, true, 0.0, 100.0, 1.0, true, 100.0, "brightness.set", "value" },
 };
 
 #endif /* DEVICE_TYPE_CFG_H */
