@@ -16,3 +16,4 @@
 | REQ-DB-005 | Schema changes are SQL files applied once each, in order, in a transaction, by an idempotent job on every start; role passwords come from `.env`. | ADR-0009 |
 | REQ-DB-006 | Desired device state (`iotp.device_state`) and command history (`iotp.commands`, ADR-0004 states) are stored under the same RLS rule; the reader can read them, nobody can delete. | ADR-0011 |
 | REQ-DB-007 | Role `iotp_command` is NOBYPASSRLS, not superuser, and has no DELETE; its only cross-org action is `iotp.expire_commands()`. | ADR-0005, ADR-0011 |
+| REQ-DB-008 | `iotp.desired_outputs` keeps one desired value per device and output channel (number or boolean, version), under RLS; relay values from `iotp.device_state` are copied once and that table is no longer written. | ADR-0012 |
