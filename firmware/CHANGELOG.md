@@ -7,7 +7,8 @@
 - Portable layers in `common/` with host unit tests (sanitizers) and a contract check of the
   payloads; ESP32 port in `ports/esp32/` (ESP-IDF 6.1.1 via PlatformIO).
 - Channel table generated from the device type (ADR-0013).
-- Local 2-digit 7-segment view of temperature and humidity, off until the pins are confirmed.
+- Local 2-digit 7-segment view of temperature and humidity on Ali's BCD-decoder board (A-D,
+  EN1/EN2, DP1), off until the pins are confirmed.
   [REQ-FW-010]
 - FreeRTOS layout: `iotp_app` (owns state) and `iotp_sensor` tasks on core 1, one bounded event
   queue, all in `rtos_config.h`; free stack logged every 60 s. [REQ-FW-011]

@@ -10,7 +10,7 @@ the platform treats it as one more device (`esp-001`, type `esp32-demo-node`).
 | `led_on` (`led.set {on}`) | digital out | onboard LED, GPIO2 (full on) |
 | `led_brightness` (`brightness.set {value}`, 0-100 %) | analogue out | onboard LED, PWM (when `led_on` is off) |
 
-Optional: a 2-digit 7-segment board shows temperature and humidity in turn (local only).
+Optional: a 2-digit 7-segment board (BCD decoder) shows temperature and humidity in turn (local only).
 Wiring: [docs/hw/esp32-devkit.md](docs/hw/esp32-devkit.md). Design: [docs/design.md](docs/design.md).
 
 ## Layout

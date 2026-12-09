@@ -86,7 +86,7 @@ static void report_stacks(void)
 static void app_task(void *arg)
 {
   QueueHandle_t events = (QueueHandle_t)arg;
-  uint8_t digits[2];
+  seg7_frame_t frame;
   int64_t next_stack_report_ms = 0;
 
   ESP_ERROR_CHECK(esp_task_wdt_add(NULL));
@@ -108,8 +108,8 @@ static void app_task(void *arg)
     }
 
     const int64_t now_ms = esp_timer_get_time() / 1000;
-    seg7_render(&s_inputs[CH_IDX_TEMPERATURE], &s_inputs[CH_IDX_HUMIDITY], (uint32_t)now_ms, digits);
-    display_show(digits);
+    seg7_render(&s_inputs[CH_IDX_TEMPERATURE], &s_inputs[CH_IDX_HUMIDITY], (uint32_t)now_ms, &frame);
+    display_show(&frame);
     if (now_ms >= next_stack_report_ms) {
       next_stack_report_ms = now_ms + (int64_t)STACK_REPORT_PERIOD_MS;
       report_stacks();

@@ -11,7 +11,7 @@ Record the date, firmware version and result of each run in the table at the end
 | TST-FW-HIL-004 | Restart the broker (stop-demo, start-demo) while the board runs. Then power-cycle the board. | Board reconnects by itself, shows online, gets the last wanted LED values back (catch-up). Pulling power shows it offline (Last Will). Serial log shows no watchdog reset. [test REQ-FW-009] |
 | TST-FW-HIL-005 | Set a wrong broker password in `site_config.h`. | Board keeps retrying, never publishes; broker log shows "not authorised". [test REQ-FW-009] |
 | TST-FW-HIL-007 | Let the board run 10 minutes with the dashboard sending a command every few seconds. | Serial log shows "free stack" every 60 s with at least 25 % free for `iotp_app` and `iotp_sensor`; no watchdog reset; no "event queue full". [test REQ-FW-011] |
-| TST-FW-HIL-006 | With the display wired and enabled. | Shows e.g. `23` for 3 s then `41.` (DP) for 3 s; `--` with the DHT11 unplugged; no visible flicker. [test REQ-FW-010] |
+| TST-FW-HIL-006 | With the display wired and enabled. | Shows e.g. `23` for 3 s then `41` with the decimal point for 3 s; ` 7` (tens blank) below 10; dark with the DHT11 unplugged; no visible flicker or ghost digits. [test REQ-FW-010] |
 
 | Date | Firmware | Tester | Result |
 |---|---|---|---|

@@ -13,14 +13,22 @@
 #define BOARD_LED_PWM_HZ 5000U
 #define BOARD_LED_PWM_BITS 10U     /* duty 0..1023 */
 
-/* 2-digit 7-segment board (multiplexed, one transistor per digit). Off until Ali confirms the
- * board's pin labels and whether segments/digits are active high or low; then set
- * BOARD_HAS_DISPLAY to 1 and adjust the pins below. [impl REQ-FW-010] */
+/* 2-digit 7-segment board with a BCD decoder: shared BCD bus A-D (A = 1, B = 2, C = 4, D = 8),
+ * one enable per digit (EN1, EN2, through the board's transistors) and one decimal point (DP1).
+ * Off until Ali confirms which digit EN1 drives and the active levels; then set
+ * BOARD_HAS_DISPLAY to 1. Power the board's VCC from 3V3 first: a 5 V CMOS decoder may not
+ * see the ESP32's 3.3 V outputs as "high". [impl REQ-FW-010] */
 #define BOARD_HAS_DISPLAY 0
-#define BOARD_DISP_SEG_PINS { 13, 14, 16, 17, 18, 19, 21, 22 }   /* a b c d e f g dp */
-#define BOARD_DISP_DIGIT_PINS { 23, 25 }                           /* left, right */
-#define BOARD_DISP_SEG_ON 1      /* level that lights a segment */
-#define BOARD_DISP_DIGIT_ON 1    /* level that enables a digit (NPN transistor: high) */
+#define BOARD_PIN_DISP_A 16          /* BCD bit 0 */
+#define BOARD_PIN_DISP_B 17          /* BCD bit 1 */
+#define BOARD_PIN_DISP_C 18          /* BCD bit 2 */
+#define BOARD_PIN_DISP_D 19          /* BCD bit 3 */
+#define BOARD_PIN_DISP_EN_LEFT 21    /* header EN1 (tens digit) */
+#define BOARD_PIN_DISP_EN_RIGHT 22   /* header EN2 (units digit) */
+#define BOARD_PIN_DISP_DP 23         /* header DP1 */
+#define BOARD_DISP_DP_DIGIT 1        /* 0 = DP1 belongs to the left digit, 1 = right digit */
+#define BOARD_DISP_EN_ON 1           /* level that switches a digit on */
+#define BOARD_DISP_DP_ON 1           /* level that lights the decimal point */
 #define BOARD_DISP_REFRESH_US 2500U  /* per digit: 200 Hz for the pair, no flicker */
 
 #endif /* BOARD_PINS_H */

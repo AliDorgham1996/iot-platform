@@ -280,29 +280,31 @@ static void tst_fw_007_telemetry_and_status_payloads(void)
 /* [test REQ-FW-010] */
 static void tst_fw_008_seven_segment_view(void)
 {
-  uint8_t d[2];
+  seg7_frame_t f;
   const channel_value_t t = { true, false, false, 23.4 };
   const channel_value_t h = { true, false, false, 41.0 };
   const channel_value_t bad = { false, false, false, 0.0 };
-  (void)puts("TST-FW-008 the 2-digit display alternates temperature and humidity (DP marks humidity)");
-  seg7_render(&t, &h, 0U, d);
-  CHECK((d[0] == seg7_glyph('2')) && (d[1] == seg7_glyph('3')));
-  seg7_render(&t, &h, SEG7_PHASE_MS, d);
-  CHECK((d[0] == seg7_glyph('4')) && (d[1] == (seg7_glyph('1') | SEG7_DP)));
-  seg7_render(&t, &h, 2U * SEG7_PHASE_MS, d);
-  CHECK(d[1] == seg7_glyph('3'));
-  seg7_number(&bad, d);
-  CHECK((d[0] == seg7_glyph('-')) && (d[1] == seg7_glyph('-')));
+  (void)puts("TST-FW-008 the BCD display alternates temperature and humidity (DP marks humidity)");
+  seg7_render(&t, &h, 0U, &f);
+  CHECK(f.digit[0].on && (f.digit[0].bcd == 2U) && f.digit[1].on && (f.digit[1].bcd == 3U) && !f.dp);
+  seg7_render(&t, &h, SEG7_PHASE_MS, &f);
+  CHECK((f.digit[0].bcd == 4U) && (f.digit[1].bcd == 1U) && f.dp);
+  seg7_render(&t, &h, 2U * SEG7_PHASE_MS, &f);
+  CHECK((f.digit[1].bcd == 3U) && !f.dp);
+  seg7_number(&bad, &f);
+  CHECK(!f.digit[0].on && !f.digit[1].on);
   const channel_value_t seven = { true, false, false, 7.0 };
-  seg7_number(&seven, d);
-  CHECK((d[0] == 0U) && (d[1] == 0x07U));
+  seg7_number(&seven, &f);
+  CHECK(!f.digit[0].on && f.digit[1].on && (f.digit[1].bcd == 7U));
   const channel_value_t cold = { true, false, false, -4.0 };
-  seg7_number(&cold, d);
-  CHECK((d[0] == 0x40U) && (d[1] == 0x66U));
+  seg7_number(&cold, &f);
+  CHECK(!f.digit[0].on && !f.digit[1].on);
   const channel_value_t hot = { true, false, false, 99.6 };
-  seg7_number(&hot, d);
-  CHECK((d[0] == 0x40U) && (d[1] == 0x40U));
-  CHECK(seg7_glyph('8') == 0x7FU);
+  seg7_number(&hot, &f);
+  CHECK(!f.digit[0].on && !f.digit[1].on);
+  const channel_value_t ninety_nine = { true, false, false, 99.4 };
+  seg7_number(&ninety_nine, &f);
+  CHECK((f.digit[0].bcd == 9U) && (f.digit[1].bcd == 9U));
 }
 
 int main(int argc, char **argv)

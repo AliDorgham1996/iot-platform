@@ -20,6 +20,11 @@ _Static_assert(BOARD_PIN_LED < 34, "LED needs an output-capable pin");
 _Static_assert((BOARD_PIN_DHT11 < 34), "DHT11 data must be bidirectional (not GPIO34-39)");
 _Static_assert((BOARD_PIN_DHT11 != BOARD_PIN_PIR) && (BOARD_PIN_DHT11 != BOARD_PIN_LED) && (BOARD_PIN_PIR != BOARD_PIN_LED),
                "each part needs its own pin");
+#if BOARD_HAS_DISPLAY
+_Static_assert((BOARD_PIN_DISP_A < 34) && (BOARD_PIN_DISP_B < 34) && (BOARD_PIN_DISP_C < 34) && (BOARD_PIN_DISP_D < 34) &&
+                   (BOARD_PIN_DISP_EN_LEFT < 34) && (BOARD_PIN_DISP_EN_RIGHT < 34) && (BOARD_PIN_DISP_DP < 34),
+               "display pins must be output-capable");
+#endif
 
 #define LED_DUTY_MAX ((1U << BOARD_LED_PWM_BITS) - 1U)
 #define DHT11_MIN_INTERVAL_US 1000000LL
