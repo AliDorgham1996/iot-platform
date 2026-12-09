@@ -1,4 +1,6 @@
 /* Pin map of Ali's ESP32 DevKit (38 pins, ESP32-WROOM-32). See docs/hw/esp32-devkit.md.
+ * This is the only file with pin numbers: rewire a part, change its line here, rebuild.
+ * board.c checks at compile time that outputs avoid input-only pins and that no pin is used twice.
  * Strapping pins (0, 5, 12, 15) are not used; GPIO2 is the onboard LED and is only driven
  * after boot. [impl REQ-FW-008] */
 #ifndef BOARD_PINS_H

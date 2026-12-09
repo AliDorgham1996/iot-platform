@@ -1,4 +1,6 @@
-/* [impl REQ-FW-008] */
+/* Board I/O. board_apply_output() runs only in iotp_app; board_poll_motion() and
+ * board_read_climate() run only in iotp_sensor, so no state is shared between tasks.
+ * [impl REQ-FW-008] */
 #include "board.h"
 
 #include <math.h>
@@ -12,6 +14,12 @@
 #include "esp_timer.h"
 
 static const char *TAG = "board";
+
+/* Pin sanity at compile time (pins come from board_pins.h only). GPIO34-39 are input-only. */
+_Static_assert(BOARD_PIN_LED < 34, "LED needs an output-capable pin");
+_Static_assert((BOARD_PIN_DHT11 < 34), "DHT11 data must be bidirectional (not GPIO34-39)");
+_Static_assert((BOARD_PIN_DHT11 != BOARD_PIN_PIR) && (BOARD_PIN_DHT11 != BOARD_PIN_LED) && (BOARD_PIN_PIR != BOARD_PIN_LED),
+               "each part needs its own pin");
 
 #define LED_DUTY_MAX ((1U << BOARD_LED_PWM_BITS) - 1U)
 #define DHT11_MIN_INTERVAL_US 1000000LL

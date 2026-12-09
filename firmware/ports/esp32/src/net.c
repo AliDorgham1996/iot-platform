@@ -1,4 +1,4 @@
-/* [impl REQ-FW-009] */
+/* [impl REQ-FW-009] [impl REQ-FW-011] */
 #include "net.h"
 
 #include <stdio.h>
@@ -25,9 +25,8 @@ static const char *TAG = "net";
 #define CLOCK_VALID_AFTER_S 1700000000LL
 
 static esp_mqtt_client_handle_t s_client = NULL;
-static QueueHandle_t s_commands = NULL;
+static QueueHandle_t s_events = NULL;
 static volatile bool s_connected = false;
-static volatile bool s_connected_edge = false;
 
 static char s_topic_telemetry[NET_TOPIC_MAX];
 static char s_topic_status[NET_TOPIC_MAX];
@@ -36,8 +35,15 @@ static char s_topic_ack[NET_TOPIC_MAX];
 static char s_client_id[NET_TOPIC_MAX];
 static const char WILL[] = "{\"v\":1,\"online\":false}";
 
-/* Not on the stack: the event task's stack is small. Only the MQTT task writes it. */
-static net_command_t s_rx;
+/* Not on the stack: the MQTT task's stack is small. Only the MQTT task writes it. */
+static app_event_t s_rx;
+
+static void post(const app_event_t *ev, const char *what)
+{
+  if (xQueueSend(s_events, ev, 0) != pdTRUE) {
+    ESP_LOGW(TAG, "event queue full, %s dropped", what);
+  }
+}
 
 static void wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
@@ -61,8 +67,9 @@ static void mqtt_event(void *arg, esp_event_base_t base, int32_t id, void *data)
   switch ((esp_mqtt_event_id_t)id) {
     case MQTT_EVENT_CONNECTED:
       s_connected = true;
-      s_connected_edge = true;
       ESP_LOGI(TAG, "MQTT connected");
+      s_rx.kind = APP_EVT_MQTT_CONNECTED;
+      post(&s_rx, "connect event");
       break;
     case MQTT_EVENT_DISCONNECTED:
       s_connected = false;
@@ -73,21 +80,21 @@ static void mqtt_event(void *arg, esp_event_base_t base, int32_t id, void *data)
       if ((ev->current_data_offset == 0) && (ev->data_len == ev->total_data_len) && (ev->data_len > 0) &&
           ((size_t)ev->data_len <= NET_CMD_MAX) && ((size_t)ev->topic_len == strlen(s_topic_cmd)) &&
           (strncmp(ev->topic, s_topic_cmd, (size_t)ev->topic_len) == 0)) {
+        net_command_t *c = &s_rx.u.command;
         (void)memset(&s_rx, 0, sizeof(s_rx));
-        s_rx.len = (size_t)ev->data_len;
-        (void)memcpy(s_rx.payload, ev->data, s_rx.len);
+        s_rx.kind = APP_EVT_COMMAND;
+        c->len = (size_t)ev->data_len;
+        (void)memcpy(c->payload, ev->data, c->len);
         if ((ev->property != NULL) && (ev->property->response_topic != NULL) &&
             (ev->property->response_topic_len > 0) && ((size_t)ev->property->response_topic_len <= NET_TOPIC_MAX)) {
-          (void)memcpy(s_rx.response_topic, ev->property->response_topic, (size_t)ev->property->response_topic_len);
+          (void)memcpy(c->response_topic, ev->property->response_topic, (size_t)ev->property->response_topic_len);
         }
         if ((ev->property != NULL) && (ev->property->correlation_data != NULL) &&
             (ev->property->correlation_data_len <= NET_CORR_MAX)) {
-          s_rx.corr_len = ev->property->correlation_data_len;
-          (void)memcpy(s_rx.corr, ev->property->correlation_data, s_rx.corr_len);
+          c->corr_len = ev->property->correlation_data_len;
+          (void)memcpy(c->corr, ev->property->correlation_data, c->corr_len);
         }
-        if (xQueueSend(s_commands, &s_rx, 0) != pdTRUE) {
-          ESP_LOGW(TAG, "command queue full, command dropped (it expires on the server)");
-        }
+        post(&s_rx, "command (it expires on the server)");
       } else {
         ESP_LOGW(TAG, "ignored a message (wrong topic, fragmented or too big)");
       }
@@ -97,9 +104,9 @@ static void mqtt_event(void *arg, esp_event_base_t base, int32_t id, void *data)
   }
 }
 
-void net_start(QueueHandle_t commands)
+void net_start(QueueHandle_t events)
 {
-  s_commands = commands;
+  s_events = events;
   (void)snprintf(s_topic_telemetry, sizeof(s_topic_telemetry), "org/%s/dev/%s/telemetry", IOTP_ORG_ID, IOTP_DEVICE_ID);
   (void)snprintf(s_topic_status, sizeof(s_topic_status), "org/%s/dev/%s/status", IOTP_ORG_ID, IOTP_DEVICE_ID);
   (void)snprintf(s_topic_cmd, sizeof(s_topic_cmd), "org/%s/dev/%s/cmd", IOTP_ORG_ID, IOTP_DEVICE_ID);
@@ -159,13 +166,6 @@ int64_t net_now_ms(void)
 bool net_mqtt_connected(void)
 {
   return s_connected;
-}
-
-bool net_take_connected_edge(void)
-{
-  const bool edge = s_connected_edge;
-  s_connected_edge = false;
-  return edge;
 }
 
 bool net_subscribe_commands(void)
