@@ -8,7 +8,11 @@
 
 #define BOARD_PIN_DHT11 4          /* DHT11 data, 10 kOhm pull-up (on the module) */
 #define BOARD_PIN_PIR 27           /* HC-SR501 OUT, 3.3 V logic, high = motion */
-#define BOARD_PIN_LED 2            /* onboard blue LED, high = on */
+/* LED output. Default: the small blue onboard LED on GPIO2 (not fitted on every 38-pin clone).
+ * Without it: wire an LED to a free pin, e.g. GPIO25 -> 330 Ohm -> LED anode (long leg),
+ * LED cathode (short leg) -> GND, and set BOARD_PIN_LED to 25. */
+#define BOARD_PIN_LED 2
+#define BOARD_LED_ON_LEVEL 1       /* 1 = pin high lights the LED (wiring above), 0 = pin low does */
 
 #define BOARD_LED_PWM_HZ 5000U
 #define BOARD_LED_PWM_BITS 10U     /* duty 0..1023 */

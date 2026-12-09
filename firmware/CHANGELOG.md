@@ -1,6 +1,7 @@
 # Changelog: firmware
 
 ## 0.1.0 (unreleased)
+- `BOARD_LED_ON_LEVEL` in `board_pins.h` (active-high or active-low LED) and wiring notes for an external LED when the clone has no blue LED on GPIO2; compile-time check that the LED pin is not a display pin.
 - Serial log shows each digital input change (`app: motion: true`) and each command ack.
 - Own partition table `partitions.csv`: two 1.875 MB app slots (A/B, ready for OTA), app uses
   51 % of a slot. PlatformIO's size check uses the same table.

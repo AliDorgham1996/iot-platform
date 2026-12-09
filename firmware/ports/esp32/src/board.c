@@ -17,6 +17,7 @@ static const char *TAG = "board";
 
 /* Pin sanity at compile time (pins come from board_pins.h only). GPIO34-39 are input-only. */
 _Static_assert(BOARD_PIN_LED < 34, "LED needs an output-capable pin");
+_Static_assert((BOARD_LED_ON_LEVEL == 0) || (BOARD_LED_ON_LEVEL == 1), "BOARD_LED_ON_LEVEL is 0 or 1");
 _Static_assert((BOARD_PIN_DHT11 < 34), "DHT11 data must be bidirectional (not GPIO34-39)");
 _Static_assert((BOARD_PIN_DHT11 != BOARD_PIN_PIR) && (BOARD_PIN_DHT11 != BOARD_PIN_LED) && (BOARD_PIN_PIR != BOARD_PIN_LED),
                "each part needs its own pin");
@@ -24,6 +25,10 @@ _Static_assert((BOARD_PIN_DHT11 != BOARD_PIN_PIR) && (BOARD_PIN_DHT11 != BOARD_P
 _Static_assert((BOARD_PIN_DISP_A < 34) && (BOARD_PIN_DISP_B < 34) && (BOARD_PIN_DISP_C < 34) && (BOARD_PIN_DISP_D < 34) &&
                    (BOARD_PIN_DISP_EN_LEFT < 34) && (BOARD_PIN_DISP_EN_RIGHT < 34) && (BOARD_PIN_DISP_DP < 34),
                "display pins must be output-capable");
+_Static_assert((BOARD_PIN_LED != BOARD_PIN_DISP_A) && (BOARD_PIN_LED != BOARD_PIN_DISP_B) && (BOARD_PIN_LED != BOARD_PIN_DISP_C) &&
+                   (BOARD_PIN_LED != BOARD_PIN_DISP_D) && (BOARD_PIN_LED != BOARD_PIN_DISP_EN_LEFT) &&
+                   (BOARD_PIN_LED != BOARD_PIN_DISP_EN_RIGHT) && (BOARD_PIN_LED != BOARD_PIN_DISP_DP),
+               "LED pin is already used by the display");
 #endif
 
 #define LED_DUTY_MAX ((1U << BOARD_LED_PWM_BITS) - 1U)
@@ -80,6 +85,7 @@ void board_init(void)
     .timer_sel = LEDC_TIMER_0,
     .duty = 0,   /* fail-safe: off until the app applies a value */
     .hpoint = 0,
+    .flags = { .output_invert = (BOARD_LED_ON_LEVEL == 0) ? 1U : 0U },
   };
   ESP_ERROR_CHECK(ledc_channel_config(&channel));
 }
