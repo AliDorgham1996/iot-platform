@@ -1,0 +1,590 @@
+[
+  {
+    "id": "a1f0000000000001",
+    "type": "tab",
+    "label": "iotp starter",
+    "disabled": false,
+    "info": "Starter flows for the iot-platform demo (docs/runbooks/nodered-getting-started.md).\nNo secret is stored here: the broker login and the command token come from environment variables set by Docker Compose from .env."
+  },
+  {
+    "id": "a1f00000000000g4",
+    "type": "group",
+    "z": "a1f0000000000001",
+    "name": "4. Read the last 15 minutes from the database",
+    "style": {
+      "label": true
+    },
+    "nodes": [
+      "a1f0000000000041",
+      "a1f0000000000042",
+      "a1f0000000000043",
+      "a1f0000000000044"
+    ],
+    "x": 40,
+    "y": 760,
+    "w": 920,
+    "h": 100
+  },
+  {
+    "id": "a1f00000000000g3",
+    "type": "group",
+    "z": "a1f0000000000001",
+    "name": "3. Switch the LED (through the command service)",
+    "style": {
+      "label": true
+    },
+    "nodes": [
+      "a1f0000000000031",
+      "a1f0000000000032",
+      "a1f0000000000033",
+      "a1f0000000000034",
+      "a1f0000000000035",
+      "a1f0000000000036",
+      "a1f0000000000037",
+      "a1f0000000000038",
+      "a1f0000000000039",
+      "a1f000000000003a"
+    ],
+    "x": 40,
+    "y": 440,
+    "w": 1060,
+    "h": 280
+  },
+  {
+    "id": "a1f00000000000g2",
+    "type": "group",
+    "z": "a1f0000000000001",
+    "name": "2. Alert when temperature or humidity crosses a limit",
+    "style": {
+      "label": true
+    },
+    "nodes": [
+      "a1f0000000000021",
+      "a1f0000000000022",
+      "a1f0000000000023"
+    ],
+    "x": 40,
+    "y": 300,
+    "w": 760,
+    "h": 140
+  },
+  {
+    "id": "a1f00000000000g1",
+    "type": "group",
+    "z": "a1f0000000000001",
+    "name": "1. Watch the ESP32 telemetry",
+    "style": {
+      "label": true
+    },
+    "nodes": [
+      "a1f0000000000011",
+      "a1f0000000000012",
+      "a1f0000000000013",
+      "a1f0000000000014",
+      "a1f0000000000015"
+    ],
+    "x": 40,
+    "y": 40,
+    "w": 720,
+    "h": 180
+  },
+  {
+    "id": "a1f00000000000b1",
+    "type": "mqtt-broker",
+    "name": "iotp broker (read-only, dev-viewer)",
+    "broker": "mosquitto",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "5",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": "",
+    "credentials": {
+      "user": "${IOTP_NODERED_MQTT_USER}",
+      "password": "${IOTP_NODERED_MQTT_PASSWORD}"
+    }
+  },
+  {
+    "id": "a1f0000000000011",
+    "type": "comment",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g1",
+    "name": "MQTT in: every telemetry message of esp-001",
+    "info": "Topic org/demo-org/dev/esp-001/telemetry. Read-only broker login dev-viewer. Open the Debug tab (bug icon, right side) to see the messages.",
+    "x": 230,
+    "y": 80
+  },
+  {
+    "id": "a1f0000000000012",
+    "type": "mqtt in",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g1",
+    "name": "esp-001 telemetry",
+    "topic": "org/demo-org/dev/esp-001/telemetry",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "a1f00000000000b1",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 190,
+    "y": 140,
+    "wires": [
+      [
+        "a1f0000000000013",
+        "a1f0000000000014",
+        "a1f0000000000021"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0000000000013",
+    "type": "debug",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g1",
+    "name": "whole message",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 470,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "a1f0000000000014",
+    "type": "change",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g1",
+    "name": "keep only the metrics",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.metrics",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "to": "",
+    "reg": false,
+    "x": 440,
+    "y": 180,
+    "wires": [
+      [
+        "a1f0000000000015"
+      ]
+    ],
+    "from": ""
+  },
+  {
+    "id": "a1f0000000000015",
+    "type": "debug",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g1",
+    "name": "metrics",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.temperature",
+    "statusType": "msg",
+    "x": 670,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "a1f0000000000021",
+    "type": "function",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g2",
+    "name": "check limits",
+    "func": "// Limits: change these two numbers, then press Deploy.\nconst TEMP_MAX = 30;   // degrees C\nconst HUM_MAX = 70;    // %RH\n\nconst m = msg.payload && msg.payload.metrics;\nif (!m) return null;\n\n// Remember the last state, so we only report a change (not every 5 s).\nconst was = context.get('alarm') || { temp: false, hum: false };\nconst now = {\n  temp: typeof m.temperature === 'number' && m.temperature > TEMP_MAX,\n  hum: typeof m.humidity === 'number' && m.humidity > HUM_MAX,\n};\ncontext.set('alarm', now);\n\nconst out = [];\nif (now.temp !== was.temp) out.push(now.temp ? `ALERT: temperature ${m.temperature} C is above ${TEMP_MAX} C` : `OK: temperature back to ${m.temperature} C`);\nif (now.hum !== was.hum) out.push(now.hum ? `ALERT: humidity ${m.humidity} %RH is above ${HUM_MAX} %RH` : `OK: humidity back to ${m.humidity} %RH`);\n\nnode.status(now.temp || now.hum ? { fill: 'red', shape: 'dot', text: 'alarm' } : { fill: 'green', shape: 'dot', text: 'normal' });\nif (out.length === 0) return null;\nmsg.payload = out.join(' | ');\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 340,
+    "wires": [
+      [
+        "a1f0000000000022"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0000000000022",
+    "type": "debug",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g2",
+    "name": "alerts",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 690,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "a1f0000000000023",
+    "type": "comment",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g2",
+    "name": "Fed by the telemetry node above. Limits are at the top of the function.",
+    "x": 470,
+    "y": 300
+  },
+  {
+    "id": "a1f0000000000031",
+    "type": "inject",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g3",
+    "name": "LED on",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "led_on",
+    "payload": "true",
+    "payloadType": "bool",
+    "x": 190,
+    "y": 460,
+    "wires": [
+      [
+        "a1f0000000000034"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0000000000032",
+    "type": "inject",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g3",
+    "name": "LED off",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "led_on",
+    "payload": "false",
+    "payloadType": "bool",
+    "x": 190,
+    "y": 500,
+    "wires": [
+      [
+        "a1f0000000000034"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0000000000033",
+    "type": "inject",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g3",
+    "name": "brightness 30 %",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "led_brightness",
+    "payload": "30",
+    "payloadType": "num",
+    "x": 210,
+    "y": 540,
+    "wires": [
+      [
+        "a1f0000000000034"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0000000000034",
+    "type": "function",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g3",
+    "name": "build command request",
+    "func": "// Builds the request to the command service. It stores the wanted value, sends the\n// contract v1 command over MQTT 5 with expiry, and tracks the ack (same path as the dashboard).\nconst org = env.get('IOTP_ORG_ID');\nconst device = env.get('IOTP_ESP_DEVICE_ID');\nconst token = env.get('IOTP_NODERED_COMMAND_TOKEN');\nif (!token) { node.error('IOTP_NODERED_COMMAND_TOKEN is not set (restart the demo)'); return null; }\n\n// msg.topic = output channel (led_on or led_brightness), msg.payload = absolute value.\nmsg.url = `http://command:8091/v1/orgs/${org}/devices/${device}/outputs/${msg.topic}`;\nmsg.method = 'POST';\nmsg.headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };\nmsg.payload = { value: msg.payload };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 500,
+    "wires": [
+      [
+        "a1f0000000000035"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0000000000035",
+    "type": "http request",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g3",
+    "name": "command service",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 630,
+    "y": 500,
+    "wires": [
+      [
+        "a1f0000000000036"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0000000000036",
+    "type": "function",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g3",
+    "name": "result",
+    "func": "// 202 = accepted and sent. 400 = value refused (range/step), 404 = unknown output, 401 = token.\nmsg.payload = { status: msg.statusCode, answer: msg.payload };\ndelete msg.headers;   // never pass the token on to a debug node\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 820,
+    "y": 500,
+    "wires": [
+      [
+        "a1f0000000000037"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0000000000037",
+    "type": "debug",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g3",
+    "name": "command result",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.status",
+    "statusType": "msg",
+    "x": 990,
+    "y": 500,
+    "wires": []
+  },
+  {
+    "id": "a1f0000000000038",
+    "type": "mqtt in",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g3",
+    "name": "esp-001 commands (cmd)",
+    "topic": "org/demo-org/dev/esp-001/cmd",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "a1f00000000000b1",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 210,
+    "y": 610,
+    "wires": [
+      [
+        "a1f000000000003a"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0000000000039",
+    "type": "mqtt in",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g3",
+    "name": "esp-001 answers (cmd/ack)",
+    "topic": "org/demo-org/dev/esp-001/cmd/ack",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "a1f00000000000b1",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 210,
+    "y": 660,
+    "wires": [
+      [
+        "a1f000000000003a"
+      ]
+    ]
+  },
+  {
+    "id": "a1f000000000003a",
+    "type": "debug",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g3",
+    "name": "command and ack on the wire",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 490,
+    "y": 620,
+    "wires": []
+  },
+  {
+    "id": "a1f0000000000041",
+    "type": "inject",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g4",
+    "name": "last 15 min",
+    "props": [],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 190,
+    "y": 780,
+    "wires": [
+      [
+        "a1f0000000000042"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0000000000042",
+    "type": "http request",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g4",
+    "name": "dashboard history API",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://dashboard:8090/api/history?device=esp-001&minutes=15",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 420,
+    "y": 780,
+    "wires": [
+      [
+        "a1f0000000000043"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0000000000043",
+    "type": "function",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g4",
+    "name": "min / avg / max",
+    "func": "// The dashboard's read API: read-only database role, only this org (row-level security).\n// Turns the points into min / average / max per metric.\nif (msg.statusCode !== 200) { msg.payload = { error: msg.statusCode, answer: msg.payload }; return msg; }\nconst by = {};\nfor (const p of msg.payload.points) {\n  const s = by[p.metric] || (by[p.metric] = { n: 0, min: Infinity, max: -Infinity, sum: 0 });\n  s.n++; s.sum += p.v; s.min = Math.min(s.min, p.v); s.max = Math.max(s.max, p.v);\n}\nconst out = {};\nfor (const [m, s] of Object.entries(by)) out[m] = { points: s.n, min: +s.min.toFixed(1), avg: +(s.sum / s.n).toFixed(1), max: +s.max.toFixed(1) };\nmsg.payload = { device: msg.payload.device, minutes: msg.payload.minutes, metrics: out };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 640,
+    "y": 780,
+    "wires": [
+      [
+        "a1f0000000000044"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0000000000044",
+    "type": "debug",
+    "z": "a1f0000000000001",
+    "g": "a1f00000000000g4",
+    "name": "summary",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 830,
+    "y": 780,
+    "wires": []
+  }
+]

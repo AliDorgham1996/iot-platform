@@ -30,6 +30,7 @@ is healthy, then opens the tools:
   reports, and the last 10 commands with their result (see section 3b).
 - **Node-RED** opens in the browser at http://localhost:1880 with the admin password on the
   clipboard: user `admin`, click the password field, Ctrl+V. Let the browser save it.
+  First steps and starter flows: [nodered-getting-started.md](nodered-getting-started.md).
 
 No password is printed. `.local\` and `logs\` are git-ignored. Note that Windows clipboard history
 (Win+V) keeps copied passwords; clear it if other people use your PC.

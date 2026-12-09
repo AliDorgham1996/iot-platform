@@ -1,5 +1,5 @@
 // Command service configuration from IOTP_CMD_* environment variables only.
-// [impl REQ-CMD-008]
+// [impl REQ-CMD-008] [impl REQ-CMD-013]
 import { SLUG_PATTERN } from '@iotp/contracts';
 
 export interface ApiClient {
@@ -36,6 +36,16 @@ function int(env: Env, name: string, fallback: number, min: number, max: number)
   return v;
 }
 
+/** Optional second API client for Node-RED flows, bound to the same org. [impl REQ-CMD-013] */
+function nodeRedClient(env: Env, orgId: string, dashToken: string): ApiClient[] {
+  const raw = env.IOTP_CMD_NODERED_TOKEN;
+  if (raw === undefined || raw === '') return [];
+  const token = required(env, 'IOTP_CMD_NODERED_TOKEN');
+  if (token.length < 24) throw new Error('IOTP_CMD_NODERED_TOKEN must be at least 24 characters');
+  if (token === dashToken) throw new Error('IOTP_CMD_NODERED_TOKEN must differ from the dashboard token');
+  return [{ name: 'node-red', token, orgId }];
+}
+
 export function loadConfig(env: Env): CommandConfig {
   const dashToken = required(env, 'IOTP_CMD_DASH_TOKEN');
   if (dashToken.length < 24) throw new Error('IOTP_CMD_DASH_TOKEN must be at least 24 characters');
@@ -57,6 +67,6 @@ export function loadConfig(env: Env): CommandConfig {
     ttlSeconds: int(env, 'IOTP_CMD_TTL_SECONDS', 30, 5, 60),
     sweepMs: int(env, 'IOTP_CMD_SWEEP_MS', 1000, 100, 60_000),
     // One API client per caller, each bound to exactly one org (ADR-0011).
-    clients: [{ name: 'dashboard', token: dashToken, orgId: dashOrg }],
+    clients: [{ name: 'dashboard', token: dashToken, orgId: dashOrg }, ...nodeRedClient(env, dashOrg, dashToken)],
   };
 }

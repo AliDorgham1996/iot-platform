@@ -1,5 +1,9 @@
 # Changelog: infra
 
+## 0.6.0 (unreleased)
+- Node-RED starter flows (`infra/node-red/starter-flows.json`) and the variables they read: read-only broker login, command token, org and ESP32 device id.
+- New `.env` variable `IOTP_NODERED_COMMAND_TOKEN` (added by start-demo / make env).
+
 ## 0.5.0 (unreleased)
 - Migration 0004: `iotp.devices.device_type`; the seed sets `esp32-demo-node` for the ESP32 board.
 - Real ESP32 board `esp-001`: broker identity, access rules and device row from `.env` (`IOTP_ESP_DEVICE_ID`, `IOTP_ESP_MQTT_PASSWORD`); provisioning refuses `CHANGE_ME`.

@@ -106,7 +106,7 @@ services:
       context: ../..
       dockerfile: infra/docker/node-service.Dockerfile
       args: { SERVICE: command }
-    image: iotp/command:0.3.0
+    image: iotp/command:0.4.0
     restart: unless-stopped
     environment:
       IOTP_CMD_MQTT_URL: mqtt://mosquitto:1883
@@ -115,6 +115,8 @@ services:
       IOTP_CMD_DB_PASSWORD: ${IOTP_DB_COMMAND_PASSWORD:?run make env}
       IOTP_CMD_DASH_TOKEN: ${IOTP_COMMAND_API_TOKEN:?run make env}
       IOTP_CMD_DASH_ORG_ID: ${IOTP_SIM_ORG_ID:-demo-org}
+      # Second API client: Node-RED flows, same org, own token (ADR-0011). [impl REQ-CMD-013]
+      IOTP_CMD_NODERED_TOKEN: ${IOTP_NODERED_COMMAND_TOKEN:?run make env}
     ports:
       - "127.0.0.1:8091:8091"
     healthcheck:
@@ -158,6 +160,13 @@ services:
     environment:
       IOTP_NODERED_ADMIN_PASSWORD: ${IOTP_NODERED_ADMIN_PASSWORD:?run make env}
       IOTP_NODERED_CREDENTIAL_SECRET: ${IOTP_NODERED_CREDENTIAL_SECRET:?run make env}
+      # Read by the starter flows (infra/node-red/starter-flows.json) as ${...} / env.get(), so no
+      # secret is ever stored in a flow. [impl REQ-INFRA-009]
+      IOTP_NODERED_MQTT_USER: dev-viewer
+      IOTP_NODERED_MQTT_PASSWORD: ${IOTP_MQTT_VIEWER_PASSWORD:?run make env}
+      IOTP_NODERED_COMMAND_TOKEN: ${IOTP_NODERED_COMMAND_TOKEN:?run make env}
+      IOTP_ORG_ID: ${IOTP_SIM_ORG_ID:-demo-org}
+      IOTP_ESP_DEVICE_ID: ${IOTP_ESP_DEVICE_ID:-esp-001}
       TZ: ${IOTP_TZ:-UTC}
     volumes:
       - ../node-red/settings.js:/data/settings.js:ro
@@ -166,6 +175,7 @@ services:
       - "127.0.0.1:1880:1880"
     depends_on:
       mosquitto: { condition: service_healthy }
+      mqtt-provision: { condition: service_completed_successfully }
 
   simulator:
     build:

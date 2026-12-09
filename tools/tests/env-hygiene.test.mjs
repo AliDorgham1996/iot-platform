@@ -50,4 +50,21 @@ describe('.env handling', () => {
     expect(env).toMatch(/^C_SECRET=[A-Za-z0-9_-]{32}$/m);
     expect(env.match(/^B_MODE=/gm)).toHaveLength(1);
   });
+
+  // [test REQ-INFRA-009]
+  it('TST-INFRA-015 the Node-RED starter flows hold no secret: logins and tokens come from environment variables', () => {
+    const flows = JSON.parse(readFileSync(new URL('infra/node-red/starter-flows.json', root), 'utf8'));
+    const env = example.split('\n').map((l) => l.split('=')[0]);
+    for (const n of flows) {
+      for (const v of Object.values(n.credentials ?? {})) expect(v).toMatch(/^\$\{IOTP_[A-Z_]+\}$/);
+      if (n.type === 'mqtt-broker') expect(n.credentials).toEqual({ user: '${IOTP_NODERED_MQTT_USER}', password: '${IOTP_NODERED_MQTT_PASSWORD}' });
+    }
+    const text = JSON.stringify(flows);
+    expect(text).not.toMatch(/Bearer [A-Za-z0-9]{16,}/);
+    expect(text).toContain("env.get('IOTP_NODERED_COMMAND_TOKEN')");
+    expect(env).toContain('IOTP_NODERED_COMMAND_TOKEN');
+    // Read-only broker login: the flows never publish to the broker.
+    expect(flows.some((n) => n.type === 'mqtt out')).toBe(false);
+  });
 });
+

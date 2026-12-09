@@ -19,6 +19,8 @@ make test-integration   # end-to-end checks against the running stack
 On Windows, just double-click **`start-demo.cmd`** (and `stop-demo.cmd` to stop). It checks the
 requirements, starts everything and prints how to watch the data. Manual PowerShell steps are in
 [docs/runbooks/demo-stage-1-2.md](docs/runbooks/demo-stage-1-2.md). It also shows how to watch the data in MQTTX.
+New to Node-RED? [docs/runbooks/nodered-getting-started.md](docs/runbooks/nodered-getting-started.md)
+has four starter flows for the ESP32 (watch, alert, switch the LED, read stored data).
 
 ## Layout
 

@@ -15,4 +15,16 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...base, IOTP_CMD_TTL_SECONDS: '120' })).toThrow();
     expect(() => loadConfig({ ...base, IOTP_CMD_DASH_ORG_ID: 'Bad Org' })).toThrow(/slug/);
   });
+
+  // [test REQ-CMD-013]
+  it('TST-CMD-018 an optional Node-RED token becomes a second client of the same org', () => {
+    const nr = 'n'.repeat(32);
+    expect(loadConfig({ ...base, IOTP_CMD_NODERED_TOKEN: nr }).clients).toEqual([
+      { name: 'dashboard', token: 't'.repeat(32), orgId: 'demo-org' },
+      { name: 'node-red', token: nr, orgId: 'demo-org' },
+    ]);
+    expect(() => loadConfig({ ...base, IOTP_CMD_NODERED_TOKEN: 'short' })).toThrow(/24 characters/);
+    expect(() => loadConfig({ ...base, IOTP_CMD_NODERED_TOKEN: 'CHANGE_ME' })).toThrow(/CHANGE_ME/);
+    expect(() => loadConfig({ ...base, IOTP_CMD_NODERED_TOKEN: 't'.repeat(32) })).toThrow(/differ/);
+  });
 });
