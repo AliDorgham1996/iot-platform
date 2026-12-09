@@ -1,0 +1,22 @@
+{
+  "name": "@iotp/device-types",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Device-type catalogue: which channels (analog/digital, in/out) a device type has, with units and ranges (ADR-0012).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/include/index.d.ts",
+      "default": "./dist/include/index.js"
+    }
+  },
+  "files": ["dist", "types"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
+  }
+}

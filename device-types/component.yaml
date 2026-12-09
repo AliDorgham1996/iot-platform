@@ -1,0 +1,13 @@
+name: device-types
+version: 0.1.0
+owner: Ali
+kind: library
+features: [channel-declaration, analog-digital-in-out, output-range-check]
+provides:
+  - schema: urn:iotp:device-type:v0
+  - npm: "@iotp/device-types"
+requires: []
+integration:
+  inputs: [file: types/*.json]
+  outputs: [npm: "@iotp/device-types"]
+targets: [any]
