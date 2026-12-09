@@ -3,7 +3,7 @@
 A generic, multi-tenant IoT platform. New customer projects are configuration and plugins, never core edits.
 **Not for safety-critical control** (see [ADR-0006](docs/adr/0006-firmware-rules-and-safety-scope.md)).
 
-Status: demo stage 4: simulated device → broker → ingest → TimescaleDB → live dashboard, plus on/off commands with acks, expiry and catch-up. Not released.
+Status: demo stage 4: simulated device → broker → ingest → TimescaleDB → live dashboard, plus on/off commands with acks, expiry and catch-up, and a door contact (digital input). Not released.
 
 ## Quick start
 

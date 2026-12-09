@@ -47,3 +47,30 @@ export class SensorModel {
     };
   }
 }
+
+/**
+ * A digital input such as a door contact: on each check it flips with a small probability, so
+ * changes come at random times with the given mean interval. Deterministic for a seed.
+ * [impl REQ-SIM-008]
+ */
+export class DigitalInputModel {
+  private value = false;
+  private readonly random: () => number;
+  private readonly flipChance: number;
+
+  constructor(seed: number, meanSeconds: number, checkMs: number) {
+    this.random = createRandom(seed);
+    this.flipChance = Math.min(1, checkMs / (meanSeconds * 1000));
+  }
+
+  get current(): boolean {
+    return this.value;
+  }
+
+  /** Samples the input; returns true when it changed since the last check. */
+  check(): boolean {
+    if (this.random() >= this.flipChance) return false;
+    this.value = !this.value;
+    return true;
+  }
+}

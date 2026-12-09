@@ -128,7 +128,7 @@ services:
       context: ../..
       dockerfile: infra/docker/node-service.Dockerfile
       args: { SERVICE: dashboard }
-    image: iotp/dashboard:0.2.0
+    image: iotp/dashboard:0.3.0
     restart: unless-stopped
     environment:
       IOTP_DASH_DB_HOST: timescaledb
@@ -168,7 +168,7 @@ services:
       context: ../..
       dockerfile: infra/docker/node-service.Dockerfile
       args: { SERVICE: simulator }
-    image: iotp/simulator:0.2.0
+    image: iotp/simulator:0.3.0
     restart: unless-stopped
     environment:
       IOTP_SIM_MQTT_URL: mqtt://mosquitto:1883
@@ -176,6 +176,7 @@ services:
       IOTP_SIM_ORG_ID: ${IOTP_SIM_ORG_ID:-demo-org}
       IOTP_SIM_DEVICE_ID: ${IOTP_SIM_DEVICE_ID:-th-001}
       IOTP_SIM_INTERVAL_MS: ${IOTP_SIM_INTERVAL_MS:-5000}
+      IOTP_SIM_DOOR_MEAN_S: ${IOTP_SIM_DOOR_MEAN_S:-30}
     depends_on:
       mqtt-provision: { condition: service_completed_successfully }
 

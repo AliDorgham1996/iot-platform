@@ -1,9 +1,9 @@
-# Runbook: demo stages 1 to 4 (stack, simulator, storage, live chart, on/off command)
+# Runbook: demo stages 1 to 4 (stack, simulator, storage, live chart, on/off command, door input)
 
 **What you get:** Mosquitto, TimescaleDB and Node-RED running locally, one simulated
 device `th-001` (org `demo-org`) publishing temperature and humidity every 5 seconds, the
 ingest service storing every reading in TimescaleDB, a live chart at http://localhost:8090,
-and an on/off switch for the device's (simulated) relay.
+an on/off switch for the device's (simulated) relay, and a door contact (digital input).
 
 ## 0. Easiest: double-click (Windows)
 
@@ -23,6 +23,8 @@ is healthy, then opens the tools:
   just click `iotp-local` > Connect. The import is asked again only if `.env` changes.
 - **Dashboard** opens at http://localhost:8090: current temperature and humidity, and a chart
   that grows every 5 s (green "live" dot top right). Pick 15 min to 24 h in "Window".
+  The **Door** card shows the door contact (digital input): Open (amber) or Closed (green) and since
+  when; the table "Digital input changes" lists each change (see section 3c).
   The **Relay** card has "Turn on" / "Turn off" and shows what you asked for, what the device
   reports, and the last 10 commands with their result (see section 3b).
 - **Node-RED** opens in the browser at http://localhost:1880 with the admin password on the
@@ -104,6 +106,19 @@ Results: **done** (device confirmed), **rejected by device** (with a reason such
 `unknown_command`; never retried), **no answer (expired)** (nobody answered within 30 s),
 **failed** (the broker was unreachable). The relay is simulated: it starts off whenever the
 simulator restarts, and the catch-up then switches it to what you last asked for.
+
+## 3c. Watch the door contact (digital input)
+
+| Try this | What you should see |
+|---|---|
+| Wait about 30 s | The Door card flips between Open and Closed now and then, with "since hh:mm:ss"; a new row appears in "Digital input changes". |
+| MQTTX on `org/demo-org/dev/+/telemetry` | Every message has `"door_open": true/false`. When the door changes, a message comes at once, not only every 5 s. |
+| Database | SQLTools as `postgres`: `select time, value_bool from iotp.telemetry where metric = 'door_open' order by time desc limit 10;` |
+| Change faster or slower | Put `IOTP_SIM_DOOR_MEAN_S=10` in `.env` and run `start-demo.cmd` again. |
+
+The door is simulated with random changes. A real device sends the same `door_open` metric from a
+digital input pin. How device types will declare their channels (analogue and digital, inputs and
+outputs) is described in ADR-0012.
 
 ## 4. Other checks
 

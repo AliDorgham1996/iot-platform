@@ -1,5 +1,5 @@
 // Simulator configuration, read only from IOTP_SIM_* environment variables (CLAUDE.md §9, §10).
-// [impl REQ-SIM-005]
+// [impl REQ-SIM-005] [impl REQ-SIM-008]
 import { SLUG_PATTERN } from '@iotp/contracts';
 
 export interface SimConfig {
@@ -12,6 +12,10 @@ export interface SimConfig {
   boot: number;
   fw: string;
   seed: number;
+  /** Mean time between door contact changes (digital input), in seconds. */
+  doorMeanSeconds: number;
+  /** How often digital inputs are sampled; a change is published at once. */
+  inputCheckMs: number;
 }
 
 type Env = Record<string, string | undefined>;
@@ -48,5 +52,7 @@ export function loadConfig(env: Env): SimConfig {
     boot: integer(env, 'IOTP_SIM_BOOT', 1, 0, 4_294_967_295),
     fw: env.IOTP_SIM_FW ?? '0.1.0',
     seed: integer(env, 'IOTP_SIM_SEED', Date.now() % 2_147_483_647, 0, 2_147_483_647),
+    doorMeanSeconds: integer(env, 'IOTP_SIM_DOOR_MEAN_S', 30, 2, 86_400),
+    inputCheckMs: integer(env, 'IOTP_SIM_INPUT_CHECK_MS', 1000, 100, 60_000),
   };
 }

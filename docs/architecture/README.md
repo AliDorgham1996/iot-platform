@@ -4,7 +4,7 @@
 
 ```
  simulator (th-001) --MQTT 5, QoS 1--> Mosquitto 2.1 (dynsec) --> MQTTX (dev-viewer, read-only)
-   ^  telemetry incl. relay_on              |
+   ^  telemetry incl. door_open, relay_on   |
    |  cmd/ack, status                       +--$share/ingest--> ingest --batch, RLS--> TimescaleDB
    |                                        |                     +--> sys/dead-letter/ingest   iotp.telemetry
    +---- cmd (expiry 30 s, id) -------------+<--- command :8091 --RLS--> iotp.device_state, iotp.commands
@@ -22,6 +22,7 @@ checked three times: API token bound to one org, RLS on every write, broker ACLs
 ## Next
 
 Phase 2 adds the Fastify API and Keycloak (user tokens with an org claim replace the demo token);
-the interim dashboard is then replaced. Shadow topics arrive with contracts 1.1.0.
+the interim dashboard is then replaced. Shadow topics and the device-type channel declaration
+(ADR-0012: analog_in, analog_out, digital_in, digital_out) arrive with contracts 1.1.0.
 
 Topic tree and payloads: [`contracts/`](../../contracts/README.md). Decisions: [`adr/`](../adr/README.md).

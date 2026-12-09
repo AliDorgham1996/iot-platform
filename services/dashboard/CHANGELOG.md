@@ -1,5 +1,8 @@
 # Changelog: dashboard
 
+## 0.3.0 (unreleased)
+- Door card (digital input) with the time of the last change, and a table of recent changes.
+
 ## 0.2.0 (unreleased)
 - Relay card: turn on/off through the command service, wanted vs reported state, last 10 commands with results.
 

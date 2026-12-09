@@ -1,11 +1,13 @@
 # dashboard (interim)
 
-A small web page with live temperature and humidity and a relay on/off switch: http://localhost:8090.
+A small web page with live temperature and humidity, the door contact and a relay on/off switch: http://localhost:8090.
 Temporary by design ([ADR-0010](../../docs/adr/0010-interim-demo-dashboard.md)); the real dashboard is `apps/web` in Phase 3.
 
 - `/` page (ECharts, served locally), `/api/devices`, `/api/history?device=th-001&minutes=60`,
   `/api/live?device=th-001` (Server-Sent Events), `/healthz`.
 - Reads as `iotp_reader` with row-level security for one org (`IOTP_DASH_ORG_ID`, default `demo-org`).
+- `/api/inputs?device=…`: digital inputs (`IOTP_DASH_DIGITAL_INPUTS`, default `door_open`), current
+  state and the last 20 changes, found with a LAG window over the stored booleans.
 - `/api/state?device=…` and `POST /api/relay?device=…` `{"on": true}` are forwarded to the command
   service with the dashboard's org-bound token ([ADR-0011](../../docs/adr/0011-device-commands-and-desired-state.md)).
   The relay POST accepts same-origin JSON only. The dashboard itself never writes to the database.
