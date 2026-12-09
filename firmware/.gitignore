@@ -1,0 +1,8 @@
+.pio/
+reports/
+sdkconfig.esp32
+sdkconfig.old
+sdkconfig
+managed_components/
+# Site settings with Wi-Fi and broker passwords: never commit (public repo).
+ports/esp32/include/site_config.h
