@@ -235,7 +235,7 @@ importers:
         specifier: workspace:^1.0.0
         version: link:../../contracts
       '@iotp/device-types':
-        specifier: workspace:^0.1.0
+        specifier: workspace:^0.2.0
         version: link:../../device-types
       mqtt:
         specifier: 5.17.0
@@ -254,7 +254,7 @@ importers:
         specifier: workspace:^1.0.0
         version: link:../../contracts
       '@iotp/device-types':
-        specifier: workspace:^0.1.0
+        specifier: workspace:^0.2.0
         version: link:../../device-types
       echarts:
         specifier: 6.1.0
@@ -289,7 +289,7 @@ importers:
         specifier: workspace:^1.0.0
         version: link:../../contracts
       '@iotp/device-types':
-        specifier: workspace:^0.1.0
+        specifier: workspace:^0.2.0
         version: link:../../device-types
       mqtt:
         specifier: 5.17.0
