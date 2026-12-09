@@ -6,9 +6,11 @@ RUN npm install -g pnpm@12.26.0
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY contracts/package.json contracts/
+COPY device-types/package.json device-types/
 COPY services/${SERVICE}/package.json services/${SERVICE}/
 RUN pnpm install --frozen-lockfile --filter "@iotp/${SERVICE}..."
 COPY contracts/ contracts/
+COPY device-types/ device-types/
 COPY services/${SERVICE}/ services/${SERVICE}/
 RUN pnpm --filter "@iotp/${SERVICE}..." run build \
  && pnpm --filter "@iotp/${SERVICE}" deploy --prod --legacy /out

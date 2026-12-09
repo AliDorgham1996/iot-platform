@@ -24,7 +24,7 @@ export default tseslint.config(
       // Dependency rule (CLAUDE.md §6.1): never import another component's src/.
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['**/contracts/src/**', '**/services/*/src/**'], message: 'Use the package public interface (include/) instead.' }] },
+        { patterns: [{ group: ['**/contracts/src/**', '**/device-types/src/**', '**/services/*/src/**'], message: 'Use the package public interface (include/) instead.' }] },
       ],
     },
   },
