@@ -1,6 +1,7 @@
 import { createValidators } from '@iotp/contracts';
 import { describe, expect, it } from 'vitest';
 import { SimulatedDevice } from '../../src/device.js';
+import { DigitalInputModel } from '../../src/sensor-model.js';
 
 const validators = createValidators();
 const fixedNow = () => new Date('2026-12-08T10:00:00.000Z');
@@ -69,6 +70,19 @@ describe('SimulatedDevice', () => {
     expect(device.handleCommand(Buffer.from(JSON.stringify({ v: 1, id: ID4, name: 'relay.set' }))).ack).toMatchObject({ state: 'REJECTED', reason: 'invalid_command' });
     expect(device.handleCommand(Buffer.from('not json')).ack).toBeNull();
     expect(device.relay).toBe(false);
+  });
+
+  // [test REQ-SIM-008]
+  it('TST-SIM-014 telemetry carries the door_open digital input and a change is reported by checkInputs', () => {
+    const door = new DigitalInputModel(3, 2, 1000); // flips about every second check
+    const device = new SimulatedDevice(1, '0.1.0', 1, fixedNow, door);
+    expect(device.nextTelemetry().metrics.door_open).toBe(false);
+    let changed = false;
+    for (let i = 0; i < 20 && !changed; i++) changed = device.checkInputs();
+    expect(changed).toBe(true);
+    const msg = device.nextTelemetry();
+    expect(msg.metrics.door_open).toBe(true);
+    expect(validators.telemetry(msg)).toBe(true);
   });
 });
 

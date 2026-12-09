@@ -13,3 +13,5 @@ Environment variables only (no files). Defaults are safe for the local stack.
 | `IOTP_SIM_BOOT` | `1` | Boot counter reported in telemetry |
 | `IOTP_SIM_FW` | `0.1.0` | Firmware version reported in telemetry |
 | `IOTP_SIM_SEED` | time based | Random seed, set it for repeatable runs |
+| `IOTP_SIM_DOOR_MEAN_S` | `30` | Mean time between door contact changes, 2 to 86 400 s |
+| `IOTP_SIM_INPUT_CHECK_MS` | `1000` | How often digital inputs are sampled, 100 to 60 000 ms; a change is sent at once |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HUMIDITY_RANGE, SensorModel, TEMPERATURE_RANGE } from '../../src/sensor-model.js';
+import { DigitalInputModel, HUMIDITY_RANGE, SensorModel, TEMPERATURE_RANGE } from '../../src/sensor-model.js';
 
 // [test REQ-SIM-002]
 describe('SensorModel', () => {
@@ -26,5 +26,22 @@ describe('SensorModel', () => {
       expect(Math.abs(r.humidity - prev.humidity)).toBeLessThan(2);
       prev = r;
     }
+  });
+});
+
+// [test REQ-SIM-008]
+describe('DigitalInputModel', () => {
+  it('TST-SIM-012 a door contact flips now and then, about once per mean interval, repeatable for a seed', () => {
+    const run = (seed: number) => {
+      const m = new DigitalInputModel(seed, 30, 1000);
+      const changes: number[] = [];
+      for (let i = 0; i < 3600; i++) if (m.check()) changes.push(i);
+      return { changes, last: m.current };
+    };
+    const a = run(7);
+    expect(a.changes.length).toBeGreaterThan(80); // 3600 s / 30 s = 120 on average
+    expect(a.changes.length).toBeLessThan(170);
+    expect(a.last).toBe(a.changes.length % 2 === 1);
+    expect(run(7)).toEqual(a);
   });
 });

@@ -1,7 +1,7 @@
 // One simulated device: owns seq/boot counters and builds contract v1 payloads.
-// [impl REQ-SIM-001] [impl REQ-SIM-003] [impl REQ-SIM-006] [impl REQ-SIM-007]
+// [impl REQ-SIM-001] [impl REQ-SIM-003] [impl REQ-SIM-006] [impl REQ-SIM-007] [impl REQ-SIM-008]
 import { createValidators, MAX_TELEMETRY_BYTES, type AckV1, type StatusV1, type TelemetryV1 } from '@iotp/contracts';
-import { SensorModel } from './sensor-model.js';
+import { DigitalInputModel, SensorModel } from './sensor-model.js';
 
 const validators = createValidators();
 
@@ -31,8 +31,18 @@ export class SimulatedDevice {
     private readonly fw: string,
     seed: number,
     private readonly now: () => Date = () => new Date(),
+    door?: DigitalInputModel,
   ) {
     this.model = new SensorModel(seed);
+    // Digital input "door_open" (a door contact). Own random stream, so readings stay as before.
+    this.door = door ?? new DigitalInputModel(seed + 1, 30, 1000);
+  }
+
+  private readonly door: DigitalInputModel;
+
+  /** Samples the digital inputs; true means a change that should be published at once. */
+  checkInputs(): boolean {
+    return this.door.check();
   }
 
   /** Next telemetry message, already checked against the contract. Throws if it would break it. */
@@ -44,7 +54,7 @@ export class SimulatedDevice {
       seq: this.seq,
       boot: this.boot,
       fw: this.fw,
-      metrics: { temperature: reading.temperature, humidity: reading.humidity, relay_on: this.relayOn },
+      metrics: { temperature: reading.temperature, humidity: reading.humidity, door_open: this.door.current, relay_on: this.relayOn },
     };
     this.seq = (this.seq + 1) % 4_294_967_296;
     assertValid('telemetry', validators.telemetry(message), validators.telemetry.errors);
