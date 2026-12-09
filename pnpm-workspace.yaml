@@ -1,5 +1,6 @@
 packages:
   - contracts
+  - device-types
   - services/*
   - tests/e2e
 minimumReleaseAgeExclude:

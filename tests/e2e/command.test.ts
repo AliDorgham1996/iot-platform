@@ -55,6 +55,7 @@ afterAll(async () => {
   for (const [org, dev] of [[OTHER_ORG, OTHER_DEV], [ORG, OFFLINE_DEV]] as const) {
     await admin.query('DELETE FROM iotp.commands WHERE org_id = $1 AND device_id = $2', [org, dev]);
     await admin.query('DELETE FROM iotp.device_state WHERE org_id = $1 AND device_id = $2', [org, dev]);
+    await admin.query('DELETE FROM iotp.desired_outputs WHERE org_id = $1 AND device_id = $2', [org, dev]);
     await admin.query('DELETE FROM iotp.telemetry WHERE org_id = $1 AND device_id = $2', [org, dev]);
     await admin.query('DELETE FROM iotp.devices WHERE org_id = $1 AND device_id = $2', [org, dev]);
   }
@@ -118,11 +119,14 @@ describe('on/off commands', () => {
     const { id } = (await res.json()) as { id: string };
     await until(state, (v) => v.commands.some((c) => c.id === id && c.state === 'SUCCEEDED'), 15_000);
     // Re-announce "online" as the device (as after a reconnect); the retained status stays "online".
+    const known = new Set((await state()).commands.map((c) => c.id));
     const dev = await mqtt.connectAsync(MQTT_URL, { protocolVersion: 5, clientId: `e2e-cmd-dev-${process.pid}`, username: DEVICE, password: env('IOTP_SIM_MQTT_PASSWORD') });
     await dev.publishAsync(deviceTopic(ORG, DEVICE, 'status'), JSON.stringify({ v: 1, online: true }), { qos: 1, retain: true });
     await dev.endAsync();
-    const s = await until(state, (v) => v.commands[0]?.source === 'reconcile' && v.commands[0].state === 'SUCCEEDED', 15_000);
-    expect(s.commands[0]).toMatchObject({ name: 'relay.set', params: { on: true } });
+    // Every desired output is re-sent (relay and, if set, the setpoint): look for the relay one.
+    const isCatchUp = (c: CommandView) => !known.has(c.id) && c.source === 'reconcile' && c.name === 'relay.set' && c.state === 'SUCCEEDED';
+    const s = await until(state, (v) => v.commands.some(isCatchUp), 15_000);
+    expect(s.commands.find(isCatchUp)).toMatchObject({ params: { on: true } });
     expect(s.reportedOn).toBe(true);
   }, 40_000);
 

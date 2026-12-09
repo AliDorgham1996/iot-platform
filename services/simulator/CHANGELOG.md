@@ -1,5 +1,8 @@
 # Changelog: simulator
 
+## 0.4.0 (unreleased)
+- Analogue output `setpoint` (0 to 10 V, step 0.1) via `setpoint.set {value}`; outputs and checks come from the device type.
+
 ## 0.3.0 (unreleased)
 - Digital input `door_open` (door contact): random changes, sent at once on change.
 

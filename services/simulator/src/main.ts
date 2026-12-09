@@ -1,5 +1,5 @@
 // Simulator entry point: connect with MQTT 5, announce status (Last Will = offline), publish telemetry.
-// [impl REQ-SIM-001] [impl REQ-SIM-004] [impl REQ-SIM-006] [impl REQ-SIM-008]
+// [impl REQ-SIM-001] [impl REQ-SIM-004] [impl REQ-SIM-006] [impl REQ-SIM-008] [impl REQ-SIM-009]
 import { deviceTopic } from '@iotp/contracts';
 import mqtt from 'mqtt';
 import { loadConfig } from './config.js';
@@ -66,7 +66,7 @@ client.on('message', (topic, payload, packet) => {
   const replyTo = responseTopic === ackTopic ? responseTopic : ackTopic;
   const correlationData = packet.properties?.correlationData;
   client.publish(replyTo, JSON.stringify(ack), { qos: 1, ...(correlationData ? { properties: { correlationData } } : {}) });
-  log('info', 'command', { id: ack.id, state: ack.state, reason: ack.reason, relayOn: device.relay });
+  log('info', 'command', { id: ack.id, state: ack.state, reason: ack.reason, relayOn: device.relay, setpoint: device.output('setpoint') });
   if (changed) publishTelemetry(); // report the new state right away (reported state)
 });
 client.on('reconnect', () => log('warn', 'reconnecting'));

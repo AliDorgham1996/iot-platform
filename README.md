@@ -3,7 +3,7 @@
 A generic, multi-tenant IoT platform. New customer projects are configuration and plugins, never core edits.
 **Not for safety-critical control** (see [ADR-0006](docs/adr/0006-firmware-rules-and-safety-scope.md)).
 
-Status: demo stage 4: simulated device → broker → ingest → TimescaleDB → live dashboard, plus on/off commands with acks, expiry and catch-up, and a door contact (digital input). Not released.
+Status: demo stage 4: simulated device → broker → ingest → TimescaleDB → live dashboard, plus on/off commands with acks, expiry and catch-up, a door contact (digital input) and a 0 to 10 V setpoint (analogue output). Not released.
 
 ## Quick start
 
@@ -25,6 +25,7 @@ requirements, starts everything and prints how to watch the data. Manual PowerSh
 | Path | What |
 |---|---|
 | `contracts/` | Versioned device contract: JSON Schemas + AsyncAPI ([README](contracts/README.md)) |
+| `device-types/` | Device-type catalogue: channels (analog/digital, in/out), units, ranges ([README](device-types/README.md)) |
 | `services/simulator/` | Simulated temperature/humidity device ([README](services/simulator/README.md)) |
 | `services/ingest/` | MQTT telemetry → TimescaleDB ([README](services/ingest/README.md)) |
 | `services/command/` | On/off commands, desired state, acks and expiry ([README](services/command/README.md)) |

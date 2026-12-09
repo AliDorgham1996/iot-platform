@@ -3,6 +3,7 @@
 import { parseTopic } from '@iotp/contracts';
 import mqtt from 'mqtt';
 import pg from 'pg';
+import { getDeviceType } from '@iotp/device-types';
 import { loadConfig } from './config.js';
 import { log } from './log.js';
 import { CommandRepository } from './repository.js';
@@ -39,7 +40,8 @@ const publisher: Publisher = {
   },
 };
 
-const service = new CommandService(new CommandRepository(pool), publisher, config.ttlSeconds, log);
+// Demo: every device is of the default type until the registry stores a type per device (ADR-0012).
+const service = new CommandService(new CommandRepository(pool), publisher, config.ttlSeconds, log, getDeviceType());
 
 client.on('connect', () => {
   log('info', 'connected', { url: config.mqttUrl });

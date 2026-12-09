@@ -1,8 +1,8 @@
 # ADR-0012: Device types declare their channels
 
-- Status: Accepted (format decided; loading it is later work)
+- Status: Accepted (implemented in `device-types/` for the demo type; per-device types come with the registry)
 - Date: 2026-12-08
-- Requirements: REQ-SIM-008, REQ-DASH-007
+- Requirements: REQ-SIM-008, REQ-DASH-007, REQ-DT-001..003, REQ-CMD-010..011, REQ-SIM-009, REQ-DASH-008, REQ-DB-008
 
 ## Context
 The demo device now has analogue inputs (temperature, humidity), a digital input (door contact,
@@ -37,14 +37,20 @@ interim setting, `IOTP_DASH_DIGITAL_INPUTS`).
   `value_bool`, `value_text`); the dashboard picks cards, labels and charts by kind; the command
   service checks a command against the declared output (name, type, range). Adding a channel or a
   device type then needs no core edits.
-- The device-type JSON Schema goes into contracts as an additive 1.1.0 change, together with the
-  shadow schemas. Until then the demo keeps the interim settings and nothing new is enforced.
+- **Where it lives (update, analogue outputs):** a separate component `device-types/` with its own
+  schema (`urn:iotp:device-type:v0`) and one file per type in `types/`. It is not part of the
+  frozen device contract: it changes the meaning of channels, not the wire format. The command
+  service and the simulator check every output value against it (type, range, step); the
+  dashboard draws the slider from it. Until the registry stores a type per device, every device
+  uses `sim-th-node`.
+- **Desired values per channel** in `iotp.desired_outputs` (migration 0003), replacing the
+  relay-only `iotp.device_state`.
 
 ## Consequences
-Digital inputs work now without a contract change. The interim `IOTP_DASH_DIGITAL_INPUTS` list and
-the hard-coded `relay.set` are to be replaced by the declaration when the device-type loader lands
-(project pack import, Phase 4). Analogue outputs are not implemented yet; when they are, they need
-range checks in the command service against the declared range.
+Digital inputs and the 0 to 10 V analogue output work without a contract change. A new output on
+this device type is a line in `types/sim-th-node.json` plus device firmware; no service code
+changes. Still to do: a type per device in the registry (project pack import, Phase 4), and moving
+the dashboard's interim `IOTP_DASH_DIGITAL_INPUTS` list to the declaration.
 
 ## Revisit when
 A device needs a channel that is not a single number, boolean or short string (for example a

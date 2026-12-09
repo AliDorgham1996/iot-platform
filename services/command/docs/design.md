@@ -14,6 +14,9 @@
 - **Life cycle.** `QUEUED` on insert, `IN_PROGRESS/SUCCEEDED/FAILED/REJECTED` from acks,
   `TIMED_OUT` from a sweep every second (`iotp.expire_commands()`, the only cross-org statement,
   a narrow SECURITY DEFINER function without input). Final states never change.
+- **Outputs from the device type (ADR-0012):** `setOutput` looks the channel up in
+  `@iotp/device-types`, checks the value (type, range, step), and builds `<command> {<param>: value}`.
+  Desired values are stored per channel in `iotp.desired_outputs`.
 - **Expiry in three places:** the broker drops an undelivered command after 30 s (MQTT 5 message
   expiry), the device refuses commands older than 60 s, and the server times out unanswered ones.
 - **Tenancy.** The API token maps to one org; path org must match (403). Device lookup and every

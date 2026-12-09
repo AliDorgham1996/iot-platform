@@ -1,0 +1,11 @@
+{
+  "name": "sim-th-node",
+  "title": "Simulated T/H node",
+  "channels": [
+    { "name": "temperature", "kind": "analog_in", "title": "Temperature", "unit": "Cel", "min": 10, "max": 40 },
+    { "name": "humidity", "kind": "analog_in", "title": "Humidity", "unit": "%RH", "min": 20, "max": 90 },
+    { "name": "door_open", "kind": "digital_in", "title": "Door", "labels": { "true": "Open", "false": "Closed" } },
+    { "name": "relay_on", "kind": "digital_out", "title": "Relay", "command": "relay.set", "param": "on", "labels": { "true": "On", "false": "Off" } },
+    { "name": "setpoint", "kind": "analog_out", "title": "Setpoint (0-10 V)", "unit": "V", "min": 0, "max": 10, "step": 0.1, "command": "setpoint.set", "param": "value" }
+  ]
+}

@@ -12,6 +12,8 @@ the platform be built and tested before Ali's ESP32 takes its place.
   the answer goes to `.../cmd/ack` with the same id, and every telemetry message carries `relay_on`.
   Toggles, unknown commands, bad params and commands older than 60 s are REJECTED with a reason;
   a repeated id is not run twice.
+- Has an analogue output `setpoint` (0 to 10 V, step 0.1, starts at 0 V): `setpoint.set {"value": 6.5}`.
+  Outputs and their ranges come from `device-types/types/sim-th-node.json`; the simulator checks them itself.
 
 ## Run
 

@@ -1,6 +1,6 @@
 {
   "name": "@iotp/dashboard",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Interim demo dashboard: live chart of one org's telemetry (ADR-0010). Replaced by apps/web + API.",
   "type": "module",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@iotp/contracts": "workspace:^1.0.0",
+    "@iotp/device-types": "workspace:^0.1.0",
     "echarts": "6.1.0",
     "pg": "8.23.1"
   },

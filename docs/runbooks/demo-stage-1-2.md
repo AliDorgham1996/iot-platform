@@ -1,9 +1,10 @@
-# Runbook: demo stages 1 to 4 (stack, simulator, storage, live chart, on/off command, door input)
+# Runbook: demo stages 1 to 4 (stack, simulator, storage, live chart, on/off command, door input, 0-10 V output)
 
 **What you get:** Mosquitto, TimescaleDB and Node-RED running locally, one simulated
 device `th-001` (org `demo-org`) publishing temperature and humidity every 5 seconds, the
 ingest service storing every reading in TimescaleDB, a live chart at http://localhost:8090,
-an on/off switch for the device's (simulated) relay, and a door contact (digital input).
+an on/off switch for the device's (simulated) relay, a door contact (digital input) and a
+0 to 10 V setpoint (analogue output).
 
 ## 0. Easiest: double-click (Windows)
 
@@ -119,6 +120,15 @@ simulator restarts, and the catch-up then switches it to what you last asked for
 The door is simulated with random changes. A real device sends the same `door_open` metric from a
 digital input pin. How device types will declare their channels (analogue and digital, inputs and
 outputs) is described in ADR-0012.
+
+## 3d. Set the analogue output (0 to 10 V setpoint)
+
+| Try this | What you should see |
+|---|---|
+| Move the **Setpoint** slider to 6.5 V, click **Set** | A row "setpoint.set 6.5 V · you" turns "done"; "Device reports: 6.5 V". |
+| Try a value outside 0 to 10 V through the API (PowerShell: `Invoke-RestMethod -Method Post -Uri "http://localhost:8090/api/output?device=th-001&channel=setpoint" -ContentType application/json -Body '{"value":12}'`) | Refused with 400 `out_of_range`; nothing is stored or sent. The slider cannot go outside the range anyway. |
+| Stop and start the simulator (see 3b) | The setpoint starts at 0 V after the restart, then a "catch-up" row sets it back to what you asked for. |
+| See the declaration | `device-types/types/sim-th-node.json`: channels, units, ranges. A new output is a line there (ADR-0012). |
 
 ## 4. Other checks
 

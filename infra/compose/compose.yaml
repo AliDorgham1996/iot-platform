@@ -102,7 +102,7 @@ services:
       context: ../..
       dockerfile: infra/docker/node-service.Dockerfile
       args: { SERVICE: command }
-    image: iotp/command:0.1.0
+    image: iotp/command:0.2.0
     restart: unless-stopped
     environment:
       IOTP_CMD_MQTT_URL: mqtt://mosquitto:1883
@@ -128,7 +128,7 @@ services:
       context: ../..
       dockerfile: infra/docker/node-service.Dockerfile
       args: { SERVICE: dashboard }
-    image: iotp/dashboard:0.3.0
+    image: iotp/dashboard:0.4.0
     restart: unless-stopped
     environment:
       IOTP_DASH_DB_HOST: timescaledb
@@ -168,7 +168,7 @@ services:
       context: ../..
       dockerfile: infra/docker/node-service.Dockerfile
       args: { SERVICE: simulator }
-    image: iotp/simulator:0.3.0
+    image: iotp/simulator:0.4.0
     restart: unless-stopped
     environment:
       IOTP_SIM_MQTT_URL: mqtt://mosquitto:1883

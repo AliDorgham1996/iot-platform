@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authenticate, authorize, buildRelayCommand, decodeAck, HttpError, nextState, parseRelayRequest } from '../../src/model.js';
+import { authenticate, authorize, buildCommand, decodeAck, HttpError, nextState, parseOutputRequest, parseRelayRequest } from '../../src/model.js';
 
 const ID = '3f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e0f';
 const clients = [{ name: 'dashboard', token: 'a'.repeat(32), orgId: 'demo-org' }];
@@ -15,10 +15,18 @@ describe('command rules', () => {
   });
 
   // [test REQ-CMD-001] [test REQ-CMD-002]
-  it('TST-CMD-002 builds a contract v1 relay.set command with id and server time', () => {
+  it('TST-CMD-002 builds a contract v1 command with id and server time', () => {
     const now = new Date('2026-12-08T10:00:00Z');
-    expect(buildRelayCommand(ID, true, now)).toEqual({ v: 1, id: ID, name: 'relay.set', params: { on: true }, ts: '2026-12-08T10:00:00.000Z' });
-    expect(() => buildRelayCommand('not-a-uuid', true, now)).toThrow(/contract v1/);
+    expect(buildCommand(ID, 'relay.set', { on: true }, now)).toEqual({ v: 1, id: ID, name: 'relay.set', params: { on: true }, ts: '2026-12-08T10:00:00.000Z' });
+    expect(buildCommand(ID, 'setpoint.set', { value: 5.5 }, now).params).toEqual({ value: 5.5 });
+    expect(() => buildCommand('not-a-uuid', 'relay.set', { on: true }, now)).toThrow(/contract v1/);
+  });
+
+  // [test REQ-CMD-010]
+  it('TST-CMD-014 an output request body is exactly {"value": ...}', () => {
+    expect(parseOutputRequest({ value: 5 })).toBe(5);
+    expect(parseOutputRequest({ value: true })).toBe(true);
+    for (const bad of [{}, { value: 1, x: 2 }, { v: 1 }, [], null]) expect(() => parseOutputRequest(bad)).toThrow(HttpError);
   });
 
   // [test REQ-CMD-003]

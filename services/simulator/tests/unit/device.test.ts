@@ -84,6 +84,18 @@ describe('SimulatedDevice', () => {
     expect(msg.metrics.door_open).toBe(true);
     expect(validators.telemetry(msg)).toBe(true);
   });
+
+  // [test REQ-SIM-009]
+  it('TST-SIM-015 setpoint.set sets the 0-10 V analogue output inside its range and reports it', () => {
+    const device = new SimulatedDevice(1, '0.1.0', 1, fixedNow);
+    expect(device.nextTelemetry().metrics.setpoint).toBe(0);
+    expect(device.handleCommand(cmd(ID1, 'setpoint.set', { value: 7.5 }))).toMatchObject({ ack: { state: 'SUCCEEDED' }, changed: true });
+    expect(device.nextTelemetry().metrics.setpoint).toBe(7.5);
+    expect(device.handleCommand(cmd(ID2, 'setpoint.set', { value: 12 })).ack).toMatchObject({ state: 'REJECTED', reason: 'out_of_range' });
+    expect(device.handleCommand(cmd(ID3, 'setpoint.set', { value: 2.25 })).ack).toMatchObject({ state: 'REJECTED', reason: 'off_step' });
+    expect(device.handleCommand(cmd(ID4, 'setpoint.set', { on: true })).ack).toMatchObject({ state: 'REJECTED', reason: 'bad_params' });
+    expect(device.output('setpoint')).toBe(7.5);
+  });
 });
 
 const ID1 = '00000000-0000-4000-8000-000000000001';

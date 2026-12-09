@@ -1,5 +1,9 @@
 # Changelog: infra
 
+## 0.5.0 (unreleased)
+- Migration 0003: `iotp.desired_outputs` (desired value per output channel, RLS); relay values copied from `device_state`.
+- Shared Dockerfile also copies `device-types/`.
+
 ## 0.4.0 (unreleased)
 - Compose passes `IOTP_SIM_DOOR_MEAN_S` to the simulator (door contact, digital input).
 

@@ -43,7 +43,7 @@ lint: build ## ESLint + type checks
 	pnpm run lint
 
 report: build ## Unit tests with coverage into <component>/reports/
-	pnpm -r --filter ./contracts --filter "./services/*" exec vitest run tests/unit --coverage.enabled --coverage.reporter=text-summary --coverage.reporter=html --coverage.reportsDirectory=reports/coverage
+	pnpm -r --filter ./contracts --filter ./device-types --filter "./services/*" exec vitest run tests/unit --coverage.enabled --coverage.reporter=text-summary --coverage.reporter=html --coverage.reportsDirectory=reports/coverage
 
 trace: ## Regenerate docs/traceability/matrix.md
 	node tools/trace.mjs
@@ -60,4 +60,4 @@ secrets: ## Scan the working tree and history for secrets (gitleaks)
 	docker run --rm -v "$(CURDIR):/repo:ro" $(GITLEAKS_IMAGE) git /repo --redact --no-banner
 
 clean: ## Remove build output and reports (not Docker volumes)
-	rm -rf contracts/dist services/*/dist reports */reports services/*/reports
+	rm -rf contracts/dist device-types/dist services/*/dist reports */reports services/*/reports

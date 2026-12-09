@@ -1,8 +1,8 @@
 name: simulator
-version: 0.3.0
+version: 0.4.0
 owner: Ali
 kind: service
-features: [temperature-humidity, digital-input-door, mqtt5, last-will-status, self-validation, relay-command, command-ack, executed-id-ring]
+features: [temperature-humidity, digital-input-door, mqtt5, last-will-status, self-validation, relay-command, analog-output-setpoint, command-ack, executed-id-ring]
 provides:
   - topic: org/{orgId}/dev/{deviceId}/telemetry
   - topic: org/{orgId}/dev/{deviceId}/status

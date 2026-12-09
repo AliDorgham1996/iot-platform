@@ -16,8 +16,11 @@ API (port 8091, `Authorization: Bearer <IOTP_COMMAND_API_TOKEN>`):
 
 | Method | Path | Result |
 |---|---|---|
-| POST | `/v1/orgs/{org}/devices/{device}/relay` body `{"on": true}` | 202 `{id, state, desiredOn, expiresAt}` |
-| GET | `/v1/orgs/{org}/devices/{device}` | desired, reported, online, last 10 commands |
+| POST | `/v1/orgs/{org}/devices/{device}/outputs/{channel}` body `{"value": 6.5}` | 202 `{id, state, channel, value, expiresAt}`; 400 `bad_type` / `out_of_range` / `off_step` |
+| POST | `/v1/orgs/{org}/devices/{device}/relay` body `{"on": true}` | shortcut for channel `relay_on` |
+| GET | `/v1/orgs/{org}/devices/{device}` | per output: desired, reported; declarations; online; last 10 commands |
+
+Outputs, their commands and allowed values come from the device type ([device-types](../../device-types/README.md), ADR-0012).
 
 Run: part of `make up` / `start-demo.cmd`. Tests: `make -C services/command test`.
 Configuration: [config/README.md](config/README.md). Design: [docs/design.md](docs/design.md), ADR-0011.

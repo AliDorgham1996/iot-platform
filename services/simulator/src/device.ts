@@ -1,6 +1,7 @@
 // One simulated device: owns seq/boot counters and builds contract v1 payloads.
-// [impl REQ-SIM-001] [impl REQ-SIM-003] [impl REQ-SIM-006] [impl REQ-SIM-007] [impl REQ-SIM-008]
+// [impl REQ-SIM-001] [impl REQ-SIM-003] [impl REQ-SIM-006] [impl REQ-SIM-007] [impl REQ-SIM-008] [impl REQ-SIM-009]
 import { createValidators, MAX_TELEMETRY_BYTES, type AckV1, type StatusV1, type TelemetryV1 } from '@iotp/contracts';
+import { checkOutputValue, getDeviceType, outputForCommand, outputs, type DeviceType } from '@iotp/device-types';
 import { DigitalInputModel, SensorModel } from './sensor-model.js';
 
 const validators = createValidators();
@@ -22,8 +23,12 @@ export interface CommandOutcome {
 export class SimulatedDevice {
   private seq = 0;
   private readonly model: SensorModel;
-  /** Simulated relay. Starts off after every boot; the cloud re-sends the desired value on connect. */
-  private relayOn = false;
+  /**
+   * Simulated outputs from the device type (relay_on, setpoint). They start at false / min after
+   * every boot; the cloud re-sends the desired values on connect.
+   */
+  private readonly outputValues = new Map<string, number | boolean>();
+  private readonly type: DeviceType = getDeviceType();
   private readonly executed = new Map<string, AckV1>();
 
   constructor(
@@ -36,6 +41,7 @@ export class SimulatedDevice {
     this.model = new SensorModel(seed);
     // Digital input "door_open" (a door contact). Own random stream, so readings stay as before.
     this.door = door ?? new DigitalInputModel(seed + 1, 30, 1000);
+    for (const o of outputs(this.type)) this.outputValues.set(o.name, o.kind === 'digital_out' ? false : (o.min as number));
   }
 
   private readonly door: DigitalInputModel;
@@ -54,7 +60,7 @@ export class SimulatedDevice {
       seq: this.seq,
       boot: this.boot,
       fw: this.fw,
-      metrics: { temperature: reading.temperature, humidity: reading.humidity, door_open: this.door.current, relay_on: this.relayOn },
+      metrics: { temperature: reading.temperature, humidity: reading.humidity, door_open: this.door.current, ...Object.fromEntries(this.outputValues) },
     };
     this.seq = (this.seq + 1) % 4_294_967_296;
     assertValid('telemetry', validators.telemetry(message), validators.telemetry.errors);
@@ -65,10 +71,15 @@ export class SimulatedDevice {
   }
 
   get relay(): boolean {
-    return this.relayOn;
+    return this.outputValues.get('relay_on') === true;
   }
 
-  /** Runs one command from .../cmd and returns the ack. Only absolute relay.set {on} is accepted. */
+  /** Current value of an output channel (for logs and tests). */
+  output(name: string): number | boolean | undefined {
+    return this.outputValues.get(name);
+  }
+
+  /** Runs one command from .../cmd and returns the ack. Only absolute <output>.set values declared by the device type are accepted. */
   handleCommand(payload: Buffer): CommandOutcome {
     let msg: unknown;
     try {
@@ -86,13 +97,20 @@ export class SimulatedDevice {
     let result: AckV1;
     let changed = false;
     const age = this.now().getTime() - new Date(msg.ts).getTime();
+    const channel = outputForCommand(this.type, msg.name);
+    const keys = Object.keys(msg.params);
     if (age > MAX_COMMAND_AGE_MS) result = this.ack(msg.id, 'REJECTED', 'expired');
-    else if (msg.name !== 'relay.set') result = this.ack(msg.id, 'REJECTED', 'unknown_command');
-    else if (Object.keys(msg.params).length !== 1 || typeof msg.params.on !== 'boolean') result = this.ack(msg.id, 'REJECTED', 'bad_params');
+    else if (!channel) result = this.ack(msg.id, 'REJECTED', 'unknown_command');
+    else if (keys.length !== 1 || keys[0] !== channel.param) result = this.ack(msg.id, 'REJECTED', 'bad_params');
     else {
-      changed = this.relayOn !== msg.params.on;
-      this.relayOn = msg.params.on;
-      result = this.ack(msg.id, 'SUCCEEDED');
+      // The device checks the range itself too: it never trusts the cloud blindly (ADR-0006).
+      const check = checkOutputValue(channel, msg.params[channel.param]);
+      if (!check.ok) result = this.ack(msg.id, 'REJECTED', check.reason === 'bad_type' ? 'bad_params' : check.reason);
+      else {
+        changed = this.outputValues.get(channel.name) !== check.value;
+        this.outputValues.set(channel.name, check.value);
+        result = this.ack(msg.id, 'SUCCEEDED');
+      }
     }
     this.executed.set(msg.id, result);
     if (this.executed.size > EXECUTED_RING_SIZE) this.executed.delete(this.executed.keys().next().value as string);
