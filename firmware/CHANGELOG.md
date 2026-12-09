@@ -1,6 +1,7 @@
 # Changelog: firmware
 
 ## 0.1.0 (unreleased)
+- Serial log shows each digital input change (`app: motion: true`) and each command ack.
 - Own partition table `partitions.csv`: two 1.875 MB app slots (A/B, ready for OTA), app uses
   51 % of a slot. PlatformIO's size check uses the same table.
 - First firmware for the real ESP32 board (`esp32-demo-node`): DHT11 temperature/humidity,

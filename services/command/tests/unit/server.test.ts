@@ -8,7 +8,7 @@ const res = (channel: string, value: boolean | number) => ({ id: 'x', state: 'QU
 const api = {
   setRelay: async (o: string, d: string, on: boolean) => (sent.push([o, d, on]), res('relay_on', on)),
   setOutput: async (o: string, d: string, c: string, v: unknown) => (sent.push([`${o}/${c}`, d, v]), res(c, v as number)),
-  view: async () => ({ outputs: [], commands: [], online: true, declared: [], desiredOn: true, reportedOn: true }),
+  view: async () => ({ outputs: [], commands: [], online: true, deviceType: { name: 'sim-th-node', title: 'Sim' }, channels: [], declared: [], desiredOn: true, reportedOn: true }),
 };
 const server = createCommandServer(api, [{ name: 'dashboard', token: TOKEN, orgId: 'demo-org' }]);
 let base = '';

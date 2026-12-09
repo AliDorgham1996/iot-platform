@@ -65,10 +65,11 @@ export class CommandRepository {
     }
   }
 
-  deviceExists(orgId: string, deviceId: string): Promise<boolean> {
+  /** The device's type name (ADR-0012), or null if the device is not registered in this org. [impl REQ-CMD-012] */
+  deviceType(orgId: string, deviceId: string): Promise<string | null> {
     return this.inOrg(orgId, async (c) => {
-      const r = await c.query('SELECT 1 FROM iotp.devices WHERE org_id = $1 AND device_id = $2', [orgId, deviceId]);
-      return r.rowCount === 1;
+      const r = await c.query<{ device_type: string }>('SELECT device_type FROM iotp.devices WHERE org_id = $1 AND device_id = $2', [orgId, deviceId]);
+      return r.rows[0]?.device_type ?? null;
     });
   }
 

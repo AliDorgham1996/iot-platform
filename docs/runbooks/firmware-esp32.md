@@ -128,6 +128,19 @@ Then in the dashboard pick **esp-001 · ESP32 demo node**: temperature and humid
 5 s. `MQTT disconnected` repeating means: wrong IP or password in `site_config.h`, firewall rule
 missing, Wi-Fi set to Public, or `IOTP_MQTT_BIND` still `127.0.0.1`.
 
+## 5b. Check the PIR, the LED and the display
+
+- **PIR:** after power-up a PIR (HC-SR501) needs about 30 to 60 s to settle. Then wave a hand in
+  front of it. The serial log shows `app: motion: true`, and after the PIR's hold time
+  (orange "Tx" potentiometer, about 3 s at minimum) `app: motion: false`. On the dashboard the
+  **Motion** card changes and each change appears in "Digital input changes".
+- **LED:** on the dashboard pick `esp-001`, press **Turn on** in the LED card. The blue LED on
+  GPIO2 lights, the log shows `app: command ack: {... "SUCCEEDED" ...}`, and the card says
+  "Device matches what you asked for". The brightness slider dims it when the LED is turned off
+  (LED on = 100 %).
+- **Display** (`BOARD_HAS_DISPLAY 1`): the temperature for 3 s, then the humidity for 3 s with the
+  decimal point lit. If it looks wrong, see the comments next to `BOARD_DISP_*` in `board_pins.h`.
+
 `boot` goes up by one on every reset. `DHT11 read failed` means check the DHT11 wiring (GPIO4).
 
 ## 6. Without a board: tests on the PC

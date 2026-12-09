@@ -1,6 +1,6 @@
 /* iotp_app: the single owner of device state (device_app_t). Waits on the event queue and
  * handles: MQTT connected -> subscribe, announce online; command -> run, ack, report;
- * sample -> store, publish. Also feeds the 7-segment view and logs free stack.
+ * sample -> store, publish, log digital input changes. Also feeds the 7-segment view and logs free stack.
  * [impl REQ-FW-001] [impl REQ-FW-009] [impl REQ-FW-011] */
 #include <stdlib.h>
 #include <string.h>
@@ -56,6 +56,7 @@ static void on_command(const net_command_t *cmd)
   const app_cmd_result_t r =
       device_app_handle_command(&s_app, cmd->payload, cmd->len, net_now_ms(), net_clock_ok(), s_ack, sizeof(s_ack));
   if (r.ack_len > 0U) {
+    ESP_LOGI(TAG, "command ack: %.*s", (int)r.ack_len, s_ack);
     (void)net_publish_ack(cmd, s_ack, r.ack_len);
   }
   if (r.changed) {
@@ -67,7 +68,13 @@ static void on_sample(const app_sample_t *sample)
 {
   for (size_t i = 0U; i < DEVICE_TYPE_CHANNEL_COUNT; i++) {
     if (!channel_is_output(&DEVICE_TYPE_CHANNELS[i])) {
-      s_inputs[i] = sample->inputs[i];
+      const channel_value_t *v = &sample->inputs[i];
+      /* Log a digital input change (e.g. the PIR), so it can be checked on the serial monitor. */
+      if ((DEVICE_TYPE_CHANNELS[i].kind == CH_DIGITAL_IN) && v->valid && v->is_bool &&
+          ((!s_inputs[i].valid) || (s_inputs[i].b != v->b))) {
+        ESP_LOGI(TAG, "%s: %s", DEVICE_TYPE_CHANNELS[i].name, v->b ? "true" : "false");
+      }
+      s_inputs[i] = *v;
     }
   }
   if (sample->publish_now) {

@@ -1,6 +1,6 @@
 {
   "name": "@iotp/command",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "On/off commands to devices: desired state, MQTT 5 command with expiry, ack tracking, catch-up after reconnect.",
   "type": "module",

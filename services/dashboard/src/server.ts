@@ -1,8 +1,10 @@
 // Small HTTP server: static page, JSON history and a Server-Sent Events live stream.
 // No framework on purpose: this dashboard is temporary (ADR-0010).
-// [impl REQ-DASH-001] [impl REQ-DASH-002] [impl REQ-DASH-003] [impl REQ-DASH-005] [impl REQ-DASH-006] [impl REQ-DASH-007] [impl REQ-DASH-008]
+// Cards and digital inputs follow each device's own type (ADR-0012).
+// [impl REQ-DASH-001] [impl REQ-DASH-002] [impl REQ-DASH-003] [impl REQ-DASH-005] [impl REQ-DASH-006] [impl REQ-DASH-007] [impl REQ-DASH-008] [impl REQ-DASH-009]
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { getDeviceType, type Channel, type DeviceType } from '@iotp/device-types';
 import type { CommandClient } from './command-client.js';
 import { BadRequest, bucketSeconds, deviceParam, minutesParam } from './params.js';
 import type { Point, ReadRepository } from './repository.js';
@@ -59,8 +61,18 @@ export function createDashboardServer(
   files: Record<string, StaticFile>,
   livePollMs = 1000,
   commands?: CommandClient,
-  digitalInputs: readonly string[] = ['door_open'],
+  typeByName: (name: string) => DeviceType = getDeviceType,
 ): Server {
+  /** The device's declared channels, or none for an unknown device or device type. */
+  const channelsOf = (typeName: string): { title: string; channels: Channel[] } => {
+    try {
+      const t = typeByName(typeName);
+      return { title: t.title, channels: t.channels };
+    } catch {
+      return { title: typeName, channels: [] };
+    }
+  };
+
   const json = (res: ServerResponse, status: number, body: unknown) => {
     res.writeHead(status, { ...SECURITY_HEADERS, 'content-type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(body));
@@ -102,8 +114,13 @@ export function createDashboardServer(
     switch (url.pathname) {
       case '/healthz':
         return json(res, 200, { ok: true });
-      case '/api/devices':
-        return json(res, 200, await repo.devices());
+      case '/api/devices': {
+        const rows = await repo.devices();
+        return json(res, 200, rows.map((d) => {
+          const t = channelsOf(d.deviceType);
+          return { ...d, deviceTypeTitle: t.title, channels: t.channels };
+        }));
+      }
       case '/api/history': {
         const device = deviceParam(url.searchParams);
         const minutes = minutesParam(url.searchParams);
@@ -113,7 +130,10 @@ export function createDashboardServer(
       case '/api/inputs': {
         const device = deviceParam(url.searchParams);
         if (!repo.inputs) return json(res, 503, { error: 'inputs not available' });
-        return json(res, 200, { device, ...(await repo.inputs(device, [...digitalInputs])) });
+        const row = (await repo.devices()).find((d) => d.deviceId === device);
+        const metrics = row ? channelsOf(row.deviceType).channels.filter((c) => c.kind === 'digital_in').map((c) => c.name) : [];
+        if (!metrics.length) return json(res, 200, { device, current: [], changes: [] });
+        return json(res, 200, { device, ...(await repo.inputs(device, metrics)) });
       }
       case '/api/state': {
         const device = deviceParam(url.searchParams);

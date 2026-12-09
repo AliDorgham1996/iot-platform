@@ -43,9 +43,11 @@ $PSQL -o /dev/null -v org="$ORG" -v dev="$DEV" -v esp="$ESP" <<'SQL'
 BEGIN;
 SELECT set_config('app.current_org', :'org', true);
 INSERT INTO iotp.orgs (org_id, name) VALUES (:'org', 'Demo organisation') ON CONFLICT DO NOTHING;
-INSERT INTO iotp.devices (org_id, device_id, name) VALUES (:'org', :'dev', 'Simulated T/H node') ON CONFLICT DO NOTHING;
--- The real ESP32 board (firmware/). [impl REQ-INFRA-008]
-INSERT INTO iotp.devices (org_id, device_id, name) VALUES (:'org', :'esp', 'ESP32 demo node') ON CONFLICT DO NOTHING;
+INSERT INTO iotp.devices (org_id, device_id, name, device_type) VALUES (:'org', :'dev', 'Simulated T/H node', 'sim-th-node')
+  ON CONFLICT (org_id, device_id) DO UPDATE SET device_type = EXCLUDED.device_type;
+-- The real ESP32 board (firmware/). [impl REQ-INFRA-008] [impl REQ-DB-009]
+INSERT INTO iotp.devices (org_id, device_id, name, device_type) VALUES (:'org', :'esp', 'ESP32 demo node', 'esp32-demo-node')
+  ON CONFLICT (org_id, device_id) DO UPDATE SET device_type = EXCLUDED.device_type;
 COMMIT;
 SQL
 
