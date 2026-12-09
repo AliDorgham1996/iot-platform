@@ -19,7 +19,8 @@ Wiring: [docs/hw/esp32-devkit.md](docs/hw/esp32-devkit.md). Design: [docs/design
 common/           portable C11: app, contract codec, checks, time (no ESP-IDF headers)
   include/device_type_cfg.h   GENERATED from the device type (make gen)
   third_party/jsmn/           JSON tokeniser (MIT, no allocation)
-ports/esp32/      the only chip-specific code: Wi-Fi, SNTP, MQTT 5, GPIO, PWM, DHT11, display
+ports/esp32/      the only chip-specific code: FreeRTOS tasks (app, sensor), Wi-Fi, SNTP, MQTT 5,
+                  GPIO, PWM, DHT11, display
 tests/unit/       host tests of common/ (gcc/clang, sanitizers)
 tests/contract/   checks the firmware's payloads against contracts/ v1
 tests/hil/        manual checklist on the real board
@@ -35,12 +36,14 @@ make -C firmware lint    # clang-tidy CERT/bugprone, cppcheck MISRA if installed
 
 ## Build and flash (Windows, PlatformIO in VS Code)
 
-1. Copy `ports/esp32/include/site_config.example.h` to `site_config.h` in the same folder and
-   fill in your 2.4 GHz Wi-Fi, the laptop's LAN address and the board's broker password. This
-   file is git-ignored; never commit it.
-2. Open the `firmware` folder in VS Code (PlatformIO), or in the PlatformIO terminal:
-   `pio run` (build), `pio run -t upload` (flash), `pio device monitor` (serial log).
-   The first build downloads ESP-IDF 6.1.1 and esp-mqtt 1.1.0 (pinned) and takes a while.
+Step by step, with the COM port, driver and troubleshooting:
+[docs/runbooks/firmware-esp32.md](../docs/runbooks/firmware-esp32.md). In short: copy
+`ports/esp32/include/site_config.example.h` to `site_config.h` and fill in your Wi-Fi, open this
+folder in PlatformIO, then `pio run` (build), `pio run -t upload` (flash),
+`pio device monitor` (serial log).
+
+Pins: `ports/esp32/include/board_pins.h`. Tasks, priorities, stacks and periods:
+`ports/esp32/include/rtos_config.h`.
 
 The platform side for the board (broker login, device row, LAN listener, dashboard cards for
 this device type) is the next step; see "Not in stage 1" in [docs/design.md](docs/design.md).

@@ -9,4 +9,7 @@
 - Channel table generated from the device type (ADR-0013).
 - Local 2-digit 7-segment view of temperature and humidity, off until the pins are confirmed.
   [REQ-FW-010]
+- FreeRTOS layout: `iotp_app` (owns state) and `iotp_sensor` tasks on core 1, one bounded event
+  queue, all in `rtos_config.h`; free stack logged every 60 s. [REQ-FW-011]
+- Windows build/flash runbook: `docs/runbooks/firmware-esp32.md`.
 - Not run on hardware yet (`tests/hil/checklist.md`).
