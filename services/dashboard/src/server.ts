@@ -1,6 +1,6 @@
 // Small HTTP server: static page, JSON history and a Server-Sent Events live stream.
 // No framework on purpose: this dashboard is temporary (ADR-0010).
-// [impl REQ-DASH-001] [impl REQ-DASH-002] [impl REQ-DASH-003] [impl REQ-DASH-005] [impl REQ-DASH-006] [impl REQ-DASH-007]
+// [impl REQ-DASH-001] [impl REQ-DASH-002] [impl REQ-DASH-003] [impl REQ-DASH-005] [impl REQ-DASH-006] [impl REQ-DASH-007] [impl REQ-DASH-008]
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { CommandClient } from './command-client.js';
@@ -32,18 +32,21 @@ function assertSameOrigin(req: IncomingMessage): void {
   if (origin !== undefined && origin !== `http://${req.headers.host ?? ''}`) throw new Forbidden('cross-origin request refused');
 }
 
-async function readOn(req: IncomingMessage): Promise<boolean> {
+async function readBody(req: IncomingMessage): Promise<unknown> {
   let raw = '';
   for await (const chunk of req) {
     raw += String(chunk);
     if (raw.length > MAX_BODY) throw new BadRequest('body too large');
   }
-  let body: unknown;
   try {
-    body = JSON.parse(raw);
+    return JSON.parse(raw) as unknown;
   } catch {
     throw new BadRequest('body is not JSON');
   }
+}
+
+async function readOn(req: IncomingMessage): Promise<boolean> {
+  const body = await readBody(req);
   const on = (body as { on?: unknown } | null)?.on;
   if (typeof on !== 'boolean' || Object.keys(body as object).length !== 1) throw new BadRequest('body must be {"on": true|false}');
   return on;
@@ -71,6 +74,21 @@ export function createDashboardServer(
       const on = await readOn(req);
       if (!commands) return json(res, 503, { error: 'commands not configured' });
       const r = await commands.setRelay(device, on);
+      return json(res, r.status, r.body);
+    }
+    if (url.pathname === '/api/output' && req.method === 'POST') {
+      assertSameOrigin(req);
+      const device = deviceParam(url.searchParams);
+      const channel = url.searchParams.get('channel') ?? '';
+      if (!/^[a-z][a-z0-9_]{0,31}$/.test(channel)) throw new BadRequest('channel must be a metric name');
+      const body = await readBody(req);
+      const value = (body as { value?: unknown } | null)?.value;
+      if ((typeof value !== 'number' && typeof value !== 'boolean') || Object.keys(body as object).length !== 1) {
+        throw new BadRequest('body must be {"value": number|boolean}');
+      }
+      if (!commands) return json(res, 503, { error: 'commands not configured' });
+      // The range check is the command service's job (device-type declaration); errors are passed on.
+      const r = await commands.setOutput(device, channel, value);
       return json(res, r.status, r.body);
     }
     if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' });

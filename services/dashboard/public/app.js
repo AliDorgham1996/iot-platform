@@ -64,7 +64,66 @@ function cell(text, cls) {
   return td;
 }
 
+// Output declarations from the device type (ADR-0012), filled from /api/state.
+let declared = [];
+const byCommand = (name) => declared.find((d) => d.command === name);
+function formatValue(channel, v) {
+  if (typeof v === 'boolean') return onOff(v);
+  if (typeof v !== 'number') return '–';
+  const digits = channel?.step && channel.step < 1 ? String(channel.step).split('.')[1].length : 0;
+  return `${v.toFixed(digits)}${channel?.unit ? ` ${channel.unit}` : ''}`;
+}
+function formatParams(name, params) {
+  const ch = byCommand(name);
+  const v = ch ? params[ch.param] : Object.values(params)[0];
+  return v === undefined ? '–' : formatValue(ch, v);
+}
+
+let sliderTouched = false;
+function renderOutputs(s) {
+  declared = s.declared ?? [];
+  const sp = declared.find((d) => d.kind === 'analog_out');
+  if (!sp) return;
+  const slider = $('setpoint-slider');
+  slider.min = String(sp.min);
+  slider.max = String(sp.max);
+  slider.step = String(sp.step ?? 'any');
+  $('setpoint-title').firstChild.textContent = `${sp.title} `;
+  const o = s.outputs.find((x) => x.channel === sp.name) ?? { desired: null, reported: null };
+  if (!sliderTouched && typeof (o.desired ?? o.reported) === 'number') slider.value = String(o.desired ?? o.reported);
+  $('setpoint-pick').textContent = formatValue(sp, Number(slider.value));
+  $('setpoint-desired').textContent = formatValue(sp, o.desired);
+  $('setpoint-reported').textContent = formatValue(sp, o.reported);
+  const sync = $('setpoint-sync');
+  const same = typeof o.desired === 'number' && typeof o.reported === 'number' && Math.abs(o.desired - o.reported) < 1e-9;
+  if (o.desired === null) sync.textContent = `Range ${formatValue(sp, sp.min)} to ${formatValue(sp, sp.max)}. Nothing set yet.`;
+  else if (same) sync.textContent = 'Device matches what you asked for.';
+  else if (s.online === false) sync.textContent = 'Device is offline: it will take the value when it comes back.';
+  else sync.textContent = 'Waiting for the device to confirm…';
+  sync.className = o.desired !== null && !same ? 'unit warn' : 'unit';
+}
+
+async function sendSetpoint() {
+  const sp = declared.find((d) => d.kind === 'analog_out');
+  if (!sp) return;
+  const device = $('device').value;
+  $('setpoint-set').disabled = true;
+  try {
+    const res = await fetch(`/api/output?device=${encodeURIComponent(device)}&channel=${encodeURIComponent(sp.name)}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ value: Number($('setpoint-slider').value) }),
+    });
+    if (!res.ok) $('setpoint-sync').textContent = `Refused (${res.status}): ${(await res.json()).error ?? ''}`;
+    sliderTouched = false;
+    await refreshState();
+  } finally {
+    $('setpoint-set').disabled = false;
+  }
+}
+
 function renderState(s) {
+  renderOutputs(s);
   $('desired').textContent = onOff(s.desiredOn);
   $('reported').textContent = onOff(s.reportedOn);
   $('online').textContent = s.online === true ? 'online' : s.online === false ? 'offline' : 'unknown';
@@ -91,7 +150,7 @@ function renderState(s) {
     const tr = document.createElement('tr');
     tr.append(
       cell(new Date(c.createdAt).toLocaleTimeString()),
-      cell(`${c.name} ${onOff(c.params.on)}`),
+      cell(`${c.name} ${formatParams(c.name, c.params)}`),
       cell(c.source === 'user' ? 'you' : 'catch-up'),
       cell(STATE_TEXT[c.state] ?? c.state, `st ${c.state}`),
       cell(c.reason ?? ''),
@@ -178,6 +237,12 @@ async function init() {
   $('minutes').addEventListener('change', load);
   $('relay-on').addEventListener('click', () => sendRelay(true));
   $('relay-off').addEventListener('click', () => sendRelay(false));
+  $('setpoint-slider').addEventListener('input', () => {
+    sliderTouched = true;
+    const sp = declared.find((d) => d.kind === 'analog_out');
+    $('setpoint-pick').textContent = formatValue(sp, Number($('setpoint-slider').value));
+  });
+  $('setpoint-set').addEventListener('click', () => sendSetpoint());
   $('device').addEventListener('change', refreshState);
   $('device').addEventListener('change', refreshInputs);
   await load();

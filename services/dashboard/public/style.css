@@ -35,3 +35,6 @@ th, td { text-align: left; padding: 4px 8px; border-top: 1px solid var(--bg); }
 .st.REJECTED, .st.FAILED, .st.TIMED_OUT { color: #dc2626; }
 .warn { color: #d97706; }
 .value.open { color: #d97706; } .value.closed { color: #16a34a; }
+.output { min-width: 320px; }
+.output input[type="range"] { flex: 1; min-width: 140px; }
+.pick { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
