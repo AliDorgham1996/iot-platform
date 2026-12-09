@@ -3,6 +3,11 @@
 For Ali's ESP32 DevKit (ESP32-WROOM-32, micro-USB). Flash natively on Windows with PlatformIO
 (CLAUDE.md section 4); containers do not see the USB port reliably.
 
+> **One working folder:** `D:\IOT_Dashboard\firmware`, the folder with `platformio.ini`. Open
+> that folder in VS Code / PlatformIO and run every `pio` command there. Do not open
+> `firmware\ports\esp32`: it holds only the ESP32 sources (`include\`, `src\`), so PlatformIO
+> finds no project in it.
+
 ## 0. Once: check the USB driver
 
 1. Plug the board in with a **data** USB cable (some cables only charge).
@@ -46,7 +51,7 @@ broker to your home network and copy its password into the firmware.
 
 If the PC's address changes (new DHCP lease), update `IOTP_MQTT_URI` and flash again.
 
-Pins are all in `ports/esp32/include/board_pins.h`; task timing in `rtos_config.h`.
+Pins are all in `firmware\ports\esp32\include\board_pins.h`; task timing in `rtos_config.h` (same folder).
 
 ## 2. Open the firmware in VS Code
 
