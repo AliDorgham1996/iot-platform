@@ -18,7 +18,7 @@
  * Off until Ali confirms which digit EN1 drives and the active levels; then set
  * BOARD_HAS_DISPLAY to 1. Power the board's VCC from 3V3 first: a 5 V CMOS decoder may not
  * see the ESP32's 3.3 V outputs as "high". [impl REQ-FW-010] */
-#define BOARD_HAS_DISPLAY 0
+#define BOARD_HAS_DISPLAY 1
 #define BOARD_PIN_DISP_A 16          /* BCD bit 0 */
 #define BOARD_PIN_DISP_B 17          /* BCD bit 1 */
 #define BOARD_PIN_DISP_C 18          /* BCD bit 2 */
