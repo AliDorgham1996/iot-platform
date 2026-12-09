@@ -1,5 +1,5 @@
 name: device-types
-version: 0.1.0
+version: 0.1.1
 owner: Ali
 kind: library
 features: [channel-declaration, analog-digital-in-out, output-range-check]

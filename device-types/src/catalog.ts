@@ -1,9 +1,10 @@
 // Device-type catalogue (ADR-0012): which channels a device type has, and the rules for setting
 // an output. Generic code (command service, simulator, dashboard) reads this instead of hard-coding.
-// [impl REQ-DT-001] [impl REQ-DT-002] [impl REQ-DT-003]
+// [impl REQ-DT-001] [impl REQ-DT-002] [impl REQ-DT-003] [impl REQ-DT-004]
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import schema from './device-type.schema.json' with { type: 'json' };
 import simThNode from '../types/sim-th-node.json' with { type: 'json' };
+import esp32DemoNode from '../types/esp32-demo-node.json' with { type: 'json' };
 
 export type ChannelKind = 'analog_in' | 'analog_out' | 'digital_in' | 'digital_out';
 
@@ -56,7 +57,9 @@ export function checkDeviceType(input: unknown): DeviceType {
   return input;
 }
 
-const CATALOGUE = new Map<string, DeviceType>([[simThNode.name, checkDeviceType(simThNode)]]);
+const CATALOGUE = new Map<string, DeviceType>(
+  [simThNode, esp32DemoNode].map((t) => [t.name, checkDeviceType(t)] as const),
+);
 
 export function getDeviceType(name: string = DEFAULT_DEVICE_TYPE): DeviceType {
   const t = CATALOGUE.get(name);

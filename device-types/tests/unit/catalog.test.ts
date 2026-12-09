@@ -41,4 +41,19 @@ describe('device-type catalogue', () => {
     expect(checkOutputValue(relay, true)).toEqual({ ok: true, value: true });
     expect(checkOutputValue(relay, 'toggle')).toEqual({ ok: false, reason: 'bad_type' });
   });
+
+  // [test REQ-DT-004]
+  it('TST-DT-004 the ESP32 demo node declares its five channels; the LED brightness is 0 to 100 % in steps of 1', () => {
+    const esp = getDeviceType('esp32-demo-node');
+    expect(esp.channels.map((c) => `${c.name}:${c.kind}`)).toEqual([
+      'temperature:analog_in', 'humidity:analog_in', 'motion:digital_in', 'led_on:digital_out', 'led_brightness:analog_out',
+    ]);
+    const b = findOutput(esp, 'led_brightness')!;
+    expect(b).toMatchObject({ unit: '%', min: 0, max: 100, step: 1, command: 'brightness.set', param: 'value' });
+    expect(outputForCommand(esp, 'led.set')?.name).toBe('led_on');
+    expect(checkOutputValue(b, 42)).toEqual({ ok: true, value: 42 });
+    expect(checkOutputValue(b, 42.5)).toEqual({ ok: false, reason: 'off_step' });
+    expect(checkOutputValue(b, 101)).toEqual({ ok: false, reason: 'out_of_range' });
+    expect(getDeviceType().name).toBe('sim-th-node'); // default unchanged
+  });
 });
