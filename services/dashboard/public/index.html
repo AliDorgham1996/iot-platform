@@ -29,6 +29,7 @@
       <div class="card"><div class="label">Temperature</div><div class="value" id="temperature">–</div><div class="unit">°C</div></div>
       <div class="card"><div class="label">Humidity</div><div class="value" id="humidity">–</div><div class="unit">%RH</div></div>
       <div class="card"><div class="label">Last reading</div><div class="value small" id="last">–</div></div>
+      <div class="card"><div class="label">Door <span class="muted">(digital input)</span></div><div class="value" id="door">–</div><div class="unit" id="door-since"></div></div>
       <div class="card relay">
         <div class="label">Relay <span id="online" class="pill">–</span></div>
         <div class="relay-row">
@@ -38,6 +39,13 @@
         <div class="relay-state">Wanted: <b id="desired">–</b> · Device reports: <b id="reported">–</b></div>
         <div id="sync" class="unit"></div>
       </div>
+    </section>
+    <section class="history">
+      <h2>Digital input changes <span class="muted">(last 24 h)</span></h2>
+      <table>
+        <thead><tr><th>Time</th><th>Input</th><th>New state</th></tr></thead>
+        <tbody id="input-changes"><tr><td colspan="3" class="muted">No changes yet.</td></tr></tbody>
+      </table>
     </section>
     <section class="history">
       <h2>Commands</h2>

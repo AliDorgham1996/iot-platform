@@ -124,6 +124,36 @@ async function sendRelay(on) {
   }
 }
 
+// --- Digital inputs ---------------------------------------------------------------------
+const INPUTS = { door_open: { name: 'Door', on: 'Open', off: 'Closed' } };
+const inputText = (metric, v) => (INPUTS[metric] ? (v ? INPUTS[metric].on : INPUTS[metric].off) : String(v));
+
+async function refreshInputs() {
+  const device = $('device').value;
+  if (!device) return;
+  const res = await fetch(`/api/inputs?device=${encodeURIComponent(device)}`);
+  if (!res.ok) return;
+  const body = await res.json();
+  const door = body.current.find((c) => c.metric === 'door_open');
+  $('door').textContent = door ? inputText('door_open', door.value) : '–';
+  $('door').className = `value ${door ? (door.value ? 'open' : 'closed') : ''}`;
+  $('door-since').textContent = door?.since ? `since ${new Date(door.since).toLocaleTimeString()}` : '';
+  const rows = $('input-changes');
+  rows.replaceChildren();
+  if (!body.changes.length) {
+    const tr = document.createElement('tr');
+    const td = cell('No changes yet.', 'muted');
+    td.colSpan = 3;
+    tr.append(td);
+    rows.append(tr);
+  }
+  for (const c of body.changes) {
+    const tr = document.createElement('tr');
+    tr.append(cell(new Date(c.t).toLocaleTimeString()), cell(INPUTS[c.metric]?.name ?? c.metric), cell(inputText(c.metric, c.value)));
+    rows.append(tr);
+  }
+}
+
 async function init() {
   chart = echarts.init($('chart'), window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : null);
   chart.setOption({
@@ -149,9 +179,12 @@ async function init() {
   $('relay-on').addEventListener('click', () => sendRelay(true));
   $('relay-off').addEventListener('click', () => sendRelay(false));
   $('device').addEventListener('change', refreshState);
+  $('device').addEventListener('change', refreshInputs);
   await load();
   await refreshState();
+  await refreshInputs();
   setInterval(() => refreshState().catch(() => undefined), 1000);
+  setInterval(() => refreshInputs().catch(() => undefined), 1000);
 }
 
 init().catch((err) => setStatus(`error: ${err.message}`));

@@ -8,3 +8,4 @@
 | REQ-DASH-004 | Read through `iotp_reader` with RLS for one configured org; bound to localhost; never tenant-facing. | ADR-0010 |
 | REQ-DASH-005 | An on/off control per device sends explicit `on`/`off` through the command service with the dashboard's org-bound token, and shows online status, wanted vs reported state and the last 10 commands with their result (done, rejected with reason, no answer/expired). | Stage 4 |
 | REQ-DASH-006 | The relay POST accepts only same-origin JSON (`Origin`/`Sec-Fetch-Site` checked) and exactly `{"on": true\|false}`. | OWASP ASVS, ADR-0004 |
+| REQ-DASH-007 | Show each digital input (boolean metrics listed in `IOTP_DASH_DIGITAL_INPUTS`, default `door_open`) with its current state and the time of its last change, and a table of the last 20 changes in 24 h, refreshed every second. | Ali, 2026-12-08 |

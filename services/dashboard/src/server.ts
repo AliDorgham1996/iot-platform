@@ -1,6 +1,6 @@
 // Small HTTP server: static page, JSON history and a Server-Sent Events live stream.
 // No framework on purpose: this dashboard is temporary (ADR-0010).
-// [impl REQ-DASH-001] [impl REQ-DASH-002] [impl REQ-DASH-003] [impl REQ-DASH-005] [impl REQ-DASH-006]
+// [impl REQ-DASH-001] [impl REQ-DASH-002] [impl REQ-DASH-003] [impl REQ-DASH-005] [impl REQ-DASH-006] [impl REQ-DASH-007]
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { CommandClient } from './command-client.js';
@@ -19,7 +19,7 @@ const SECURITY_HEADERS = {
   'cache-control': 'no-store',
 };
 
-type Reader = Pick<ReadRepository, 'devices' | 'history' | 'since'>;
+type Reader = Pick<ReadRepository, 'devices' | 'history' | 'since'> & Partial<Pick<ReadRepository, 'inputs'>>;
 
 const MAX_BODY = 256;
 
@@ -51,7 +51,13 @@ async function readOn(req: IncomingMessage): Promise<boolean> {
 
 export class Forbidden extends Error {}
 
-export function createDashboardServer(repo: Reader, files: Record<string, StaticFile>, livePollMs = 1000, commands?: CommandClient): Server {
+export function createDashboardServer(
+  repo: Reader,
+  files: Record<string, StaticFile>,
+  livePollMs = 1000,
+  commands?: CommandClient,
+  digitalInputs: readonly string[] = ['door_open'],
+): Server {
   const json = (res: ServerResponse, status: number, body: unknown) => {
     res.writeHead(status, { ...SECURITY_HEADERS, 'content-type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(body));
@@ -85,6 +91,11 @@ export function createDashboardServer(repo: Reader, files: Record<string, Static
         const minutes = minutesParam(url.searchParams);
         const bucket = bucketSeconds(minutes);
         return json(res, 200, { device, minutes, bucketSeconds: bucket, points: await repo.history(device, minutes, bucket) });
+      }
+      case '/api/inputs': {
+        const device = deviceParam(url.searchParams);
+        if (!repo.inputs) return json(res, 503, { error: 'inputs not available' });
+        return json(res, 200, { device, ...(await repo.inputs(device, [...digitalInputs])) });
       }
       case '/api/state': {
         const device = deviceParam(url.searchParams);

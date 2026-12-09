@@ -1,12 +1,19 @@
 // Read-only access as iotp_reader. Each query runs in a transaction that sets app.current_org,
 // so row-level security limits it to the configured org (ADR-0005).
-// [impl REQ-DASH-001] [impl REQ-DASH-002]
+// [impl REQ-DASH-001] [impl REQ-DASH-002] [impl REQ-DASH-007]
 import pg from 'pg';
 
 export interface Point {
   t: string;
   metric: string;
   v: number;
+}
+
+export interface DigitalInputs {
+  /** Latest value per input, with the time of its last change (within 24 h). */
+  current: Array<{ metric: string; value: boolean; at: string; since: string | null }>;
+  /** Most recent changes first, at most 20, last 24 h. */
+  changes: Array<{ t: string; metric: string; value: boolean }>;
 }
 
 export class ReadRepository {
@@ -62,6 +69,38 @@ export class ReadRepository {
         [deviceId, after],
       );
       return r.rows.map((x) => ({ t: x.time.toISOString(), metric: x.metric, v: x.value_num }));
+    });
+  }
+
+  /** Digital inputs (boolean metrics): current value and the recent changes. */
+  inputs(deviceId: string, metrics: string[]): Promise<DigitalInputs> {
+    return this.inOrg(async (c) => {
+      const cur = await c.query<{ metric: string; value_bool: boolean; time: Date }>(
+        `SELECT DISTINCT ON (metric) metric, value_bool, time FROM iotp.telemetry
+          WHERE device_id = $1 AND metric = ANY($2) AND value_bool IS NOT NULL AND time > now() - interval '1 day'
+          ORDER BY metric, time DESC`,
+        [deviceId, metrics],
+      );
+      // A change is a sample whose value differs from the one before it (window function LAG).
+      const ch = await c.query<{ time: Date; metric: string; value_bool: boolean }>(
+        `SELECT time, metric, value_bool FROM (
+           SELECT time, metric, value_bool, lag(value_bool) OVER (PARTITION BY metric ORDER BY time) AS prev
+             FROM iotp.telemetry
+            WHERE device_id = $1 AND metric = ANY($2) AND value_bool IS NOT NULL AND time > now() - interval '1 day'
+         ) s WHERE prev IS NOT NULL AND prev <> value_bool
+         ORDER BY time DESC LIMIT 20`,
+        [deviceId, metrics],
+      );
+      const changes = ch.rows.map((x) => ({ t: x.time.toISOString(), metric: x.metric, value: x.value_bool }));
+      return {
+        current: cur.rows.map((x) => ({
+          metric: x.metric,
+          value: x.value_bool,
+          at: x.time.toISOString(),
+          since: changes.find((c) => c.metric === x.metric)?.t ?? null,
+        })),
+        changes,
+      };
     });
   }
 }
